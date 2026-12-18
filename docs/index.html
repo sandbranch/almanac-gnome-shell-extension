@@ -65,10 +65,7 @@
   /* ---- The desktop: a GNOME top bar, the menu under its clock ---- */
   .desk {
     position: relative; overflow: hidden;
-    background:
-      radial-gradient(ellipse 80% 60% at 20% 100%, rgba(255,123,99,0.22), transparent 70%),
-      radial-gradient(ellipse 70% 70% at 90% 10%, rgba(53,132,228,0.25), transparent 70%),
-      linear-gradient(160deg, #1d1b2b, #2a1f33 55%, #1a1520);
+    background: #1a1214 url(assets/media/wallpaper.jpg) center 40% / cover no-repeat;
     padding-bottom: 72px;
   }
   .topbar {
@@ -218,6 +215,7 @@
     background: #2f2f34; color: var(--ink); padding: 10px 18px; border-radius: 99px; font-size: 15px;
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
   }
+  .desk-caption a { color: inherit; }
   .desk-caption { max-width: 1260px; margin: 0 auto; padding: 14px 24px 0; font-size: 13px; color: var(--ink-faint); }
 
   /* ---- Sections ---- */
@@ -347,7 +345,7 @@
     </div>
   </div>
 </div>
-<p class="desk-caption">Live in your browser: Almanac's own layout and colour code, drawn in HTML instead of GNOME Shell. The events are made up.</p>
+<p class="desk-caption">Live in your browser: Almanac's own layout and colour code, drawn in HTML instead of GNOME Shell. The events are made up. Wallpaper: <em>Red Acer</em> by mendhak, from Ubuntu's wallpapers, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <div class="wrap">
