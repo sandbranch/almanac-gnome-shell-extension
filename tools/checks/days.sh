@@ -5,7 +5,7 @@
 sleep 6
 menu=Main.panel.statusArea.dateMenu
 show() {
-    shell_eval "const t = $menu._eventsItem.get_parent().get_children().find(c => c.has_style_class_name?.('almanac')); JSON.stringify({title: t._title.text, count: t._count.text, status: t._status.visible ? t._status.text : null, now: Boolean(t._nowLine), blocks: t._timeline.visible ? t._timeline.get_children().filter(c => c.accessible_name).map(b => b.accessible_name) : [], allDay: t._allDay.get_children().map(b => [b.accessible_name, b._text.get_children().map(l => l.text)]), placeholder: t._placeholder.visible})"
+    shell_eval "const t = $menu._eventsItem.get_parent().get_children().find(c => c.has_style_class_name?.('almanac')); JSON.stringify({title: t._title.text, count: t._count.text, strip: t._strip.visible ? [t._strip._from, t._strip._to, t._strip._now !== null, t._strip._lanes] : null, now: Boolean(t._nowLine), blocks: t._timeline.visible ? t._timeline.get_children().filter(c => c.accessible_name).map(b => b.accessible_name) : [], allDay: t._allDay.get_children().map(b => [b.accessible_name, b._text.get_children().map(l => l.text)]), placeholder: t._placeholder.visible})"
 }
 shell_eval "$menu.menu.open()" >/dev/null
 sleep 4

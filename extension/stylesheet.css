@@ -14,10 +14,8 @@
     color: rgba(255, 255, 255, 0.6);
 }
 
-.almanac-status {
-    font-size: 0.85em;
-    color: #8ff0a4;
-    padding: 2px 0 6px;
+.almanac-strip {
+    margin: 4px 0 8px;
 }
 
 .almanac-all-day {

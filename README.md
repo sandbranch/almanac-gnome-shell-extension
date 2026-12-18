@@ -2,7 +2,7 @@
 
 Almanac turns the event list in GNOME's clock menu into a timeline of the day.
 
-![The clock menu at 11:11 with Almanac: two all-day events on top, then the morning's events by the hour, a line at the current time across the budget call that is on, and a line saying it has 18 minutes left and lunch comes next.](docs/screenshot.png)
+![The clock menu mid-morning with Almanac: a strip with the whole day's events as coloured pills and a mark at the current time, two all-day events, then the morning's events by the hour with a line at the current time across the budget call that is on.](docs/screenshot.png)
 
 *The clock menu mid-morning, with a made-up calendar (from `make check`'s test calendar).*
 
@@ -14,8 +14,10 @@ The day you pick in the menu's calendar is laid out by the hour:
   day of it this is ("day 2 of 3").
 - On today, a line marks the current time. The event that is on fills from
   the left as it runs, and past events are dimmed.
-- A line under the heading says what is on and what comes next: "Writing
-  session, 40 min left · next: Dentist in 2 h".
+- A strip under the heading shows the whole day at a glance: each event a
+  pill in its calendar's colour, on a line from 08:00 to 18:00 (wider if the
+  day is), with a mark at the current time. Click a pill to scroll the
+  timeline to that event.
 - Two or more free hours in a row fold into one short row ("4 h free"), so
   a day with a morning meeting and an evening one still fits the menu.
 - Click an event to open it in GNOME Calendar.

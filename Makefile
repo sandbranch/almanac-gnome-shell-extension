@@ -15,7 +15,7 @@ pack: $(BUNDLE)
 
 $(BUNDLE): $(SOURCES)
 	mkdir -p $(BUILD)
-	gnome-extensions pack $(SOURCE) --extra-source=calendars.js --extra-source=timeline.js \
+	gnome-extensions pack $(SOURCE) --extra-source=calendars.js --extra-source=timeline.js --extra-source=strip.js \
 		--out-dir=$(BUILD) --force
 
 install: pack

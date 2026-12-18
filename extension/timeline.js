@@ -14,6 +14,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {formatDateWithCFormatString, formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {CalendarColors} from './calendars.js';
+import {DayStrip} from './strip.js';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -123,10 +124,14 @@ class DaySection extends St.BoxLayout {
         this._header.connect('clicked', () => this._openCalendar(null));
         this.add_child(this._header);
 
-        this._status = new St.Label({style_class: 'almanac-status', visible: false});
-        this._status.clutter_text.line_wrap = true;
-        this._status.clutter_text.ellipsize = 0;
-        this.add_child(this._status);
+        this._strip = new DayStrip();
+        this._strip.connect('event-activated', (_strip, id) => {
+            const block = this._blocks.get(id);
+            if (block)
+                this._scrollTo(block, true);
+        });
+        this.add_child(this._strip);
+        this._blocks = new Map();
 
         this._allDay = new St.BoxLayout({
             style_class: 'almanac-all-day',
@@ -207,19 +212,29 @@ class DaySection extends St.BoxLayout {
     _scrollToNow() {
         this._scrollLater = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => {
             this._scrollLater = 0;
-            const line = this._nowLine;
-            const view = this._scrollView;
-            if (!line || !view || !line.get_stage())
-                return GLib.SOURCE_REMOVE;
-            const adjustment = view.vadjustment;
-            const [, lineY] = line.get_transformed_position();
-            const [, childY] = view.child.get_transformed_position();
-            const y = lineY - childY;
-            const target = y - adjustment.page_size / 2;
-            adjustment.value = Math.max(adjustment.lower,
-                Math.min(adjustment.upper - adjustment.page_size, target));
+            if (this._nowLine)
+                this._scrollTo(this._nowLine, false);
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    // Puts actor in the middle of what the menu shows; a block also gets focus
+    _scrollTo(actor, animate) {
+        const view = this._scrollView;
+        if (!view || !actor.get_stage())
+            return;
+        const adjustment = view.vadjustment;
+        const [, actorY] = actor.get_transformed_position();
+        const [, childY] = view.child.get_transformed_position();
+        const target = Math.max(adjustment.lower, Math.min(adjustment.upper - adjustment.page_size,
+            actorY - childY + actor.height / 2 - adjustment.page_size / 2));
+        if (animate) {
+            adjustment.ease(target, {duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            if (actor.can_focus)
+                actor.grab_key_focus();
+        } else {
+            adjustment.value = target;
+        }
     }
 
     _sync() {
@@ -250,7 +265,7 @@ class DaySection extends St.BoxLayout {
         this._updateTitle(events.length);
         this._fillAllDay(allDay);
         this._fillTimeline(timed);
-        this._updateStatus(timed);
+        this._updateStrip(timed);
         this._placeholder.visible = events.length === 0;
     }
 
@@ -293,6 +308,7 @@ class DaySection extends St.BoxLayout {
     _fillTimeline(events) {
         this._timeline.destroy_all_children();
         this._nowLine = null;
+        this._blocks = new Map();
         if (events.length === 0) {
             this._timeline.hide();
             return;
@@ -404,6 +420,7 @@ class DaySection extends St.BoxLayout {
                 });
             }
             this._add(block, {y0: y(p.from), y1: y(p.to), column: p.column, columns: p.columns});
+            this._blocks.set(event.id, block);
         }
 
         if (today) {
@@ -463,24 +480,33 @@ class DaySection extends St.BoxLayout {
         };
     }
 
-    _updateStatus(timed) {
-        if (!this._isToday()) {
-            this._status.hide();
+    /* The strip runs over the working day, 08 to 18, widened to take in
+     * every timed event and, on today, the current time. */
+    _updateStrip(timed) {
+        if (timed.length === 0) {
+            this._strip.hide();
             return;
         }
+        this._strip.show();
+        const dayStart = this._start.getTime();
+        const minutesOf = t => Math.max(0, Math.min(24 * 60, (t - dayStart) / MINUTE));
         const now = Date.now();
-        const parts = [];
-        const current = timed.filter(e => e.date <= now && now < e.end)
-            .sort((a, b) => a.end - b.end)[0];
-        if (current)
-            parts.push(this._('%s, %s left').format(current.summary, span(this._, current.end - now)));
-        const next = timed.filter(e => e.date > now).sort((a, b) => a.date - b.date)[0];
-        if (next)
-            parts.push(this._('next: %s in %s').format(next.summary, span(this._, next.date - now)));
-        else if (!current && timed.length > 0)
-            parts.push(this._('nothing more today'));
-        this._status.text = parts.join('  \u00b7  ');
-        this._status.visible = parts.length > 0;
+        const today = this._isToday();
+        const pills = timed.map(event => ({
+            event,
+            from: minutesOf(event.date),
+            to: minutesOf(event.end),
+            color: this._colors.forEvent(event) ?? FALLBACK_COLOR,
+            past: today && event.end.getTime() <= now,
+        }));
+        let first = Math.min(8 * 60, ...pills.map(p => p.from));
+        let last = Math.max(18 * 60, ...pills.map(p => p.to));
+        if (today) {
+            first = Math.min(first, minutesOf(now));
+            last = Math.max(last, minutesOf(now));
+        }
+        this._strip.setDay(pills, Math.floor(first / 60) * 60,
+            Math.min(24 * 60, Math.ceil(last / 60) * 60), today ? minutesOf(now) : null, dayStart);
     }
 
     _block(event, styleClass) {
