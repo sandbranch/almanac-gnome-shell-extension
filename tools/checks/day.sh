@@ -30,3 +30,26 @@ shell_eval "const t = $menu._eventsItem.get_parent().get_children().find(c => c.
 sleep 1
 shell_eval "JSON.stringify({scrolledTo: $menu._displaysSection.vadjustment.value})"
 shell_shot "$OUT/strip-click.png"
+# Colours: by event, every event on the day its own; by calendar, all the
+# test calendar's one colour
+colors() {
+    shell_eval "const t = $menu._eventsItem.get_parent().get_children().find(c => c.has_style_class_name?.('almanac')); const c = [...t._eventColors.values()]; JSON.stringify({$1: {events: c.length, distinct: new Set(c).size}})"
+}
+colors byEvent
+gsettings --schemadir "$ROOT/extension/schemas" set org.gnome.shell.extensions.almanac color-by calendar
+sleep 1
+colors byCalendar
+gsettings --schemadir "$ROOT/extension/schemas" set org.gnome.shell.extensions.almanac color-by event
+shell_log | grep -iE "almanac|JS ERROR" || true
+# Month marks: on by default, off with the setting (and GNOME's dots back)
+marks() {
+    shell_eval "const c = $menu._calendar; JSON.stringify({$1: {effect: Boolean(c.get_effect('almanac-marks')), styled: c.has_style_class_name('almanac-marks')}})"
+}
+marks marksOn
+gsettings --schemadir "$ROOT/extension/schemas" set org.gnome.shell.extensions.almanac month-marks false
+sleep 1
+marks marksOff
+gsettings --schemadir "$ROOT/extension/schemas" set org.gnome.shell.extensions.almanac month-marks true
+sleep 1
+marks marksBack
+shell_log | grep -iE "almanac|JS ERROR" || true

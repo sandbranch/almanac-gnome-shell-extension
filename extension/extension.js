@@ -10,6 +10,7 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {MonthMarks} from './marks.js';
 import {DaySection} from './timeline.js';
 
 export default class Almanac extends Extension {
@@ -18,7 +19,8 @@ export default class Almanac extends Extension {
         const events = dateMenu._eventsItem;
         this._events = events;
 
-        this._section = new DaySection(this, dateMenu._displaysSection);
+        this._settings = this.getSettings();
+        this._section = new DaySection(this, dateMenu._displaysSection, this._settings);
         events.get_parent().insert_child_above(this._section, events);
 
         // Follow what the shell tells its own section
@@ -46,12 +48,41 @@ export default class Almanac extends Extension {
                 events.hide();
         });
 
+        // The month grid: Almanac's marks in place of GNOME's dots
+        this._calendar = dateMenu._calendar;
+        this._marks = null;
+        this._syncMarks();
+        this._marksId = this._settings.connect('changed::month-marks', () => this._syncMarks());
+        this._section.onReload = () => this._marks?.queue_repaint();
+
         this._openId = dateMenu.menu.connect('open-state-changed',
             (_menu, open) => section.setOpen(open));
         section.setOpen(dateMenu.menu.isOpen);
     }
 
+    _syncMarks() {
+        const on = this._settings.get_boolean('month-marks');
+        if (on && !this._marks) {
+            this._marks = new MonthMarks(this._section);
+            this._calendar.add_effect_with_name('almanac-marks', this._marks);
+            this._calendar.add_style_class_name('almanac-marks');
+        } else if (!on && this._marks) {
+            this._calendar.remove_effect(this._marks);
+            this._calendar.remove_style_class_name('almanac-marks');
+            this._marks = null;
+        }
+        this._calendar.queue_redraw();
+    }
+
     disable() {
+        this._settings.disconnect(this._marksId);
+        if (this._marks) {
+            this._calendar.remove_effect(this._marks);
+            this._calendar.remove_style_class_name('almanac-marks');
+            this._marks = null;
+        }
+        this._calendar = null;
+        this._settings = null;
         const events = this._events;
         events.disconnect(this._visibleId);
         Main.panel.statusArea.dateMenu.menu.disconnect(this._openId);

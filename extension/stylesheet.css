@@ -95,3 +95,9 @@
     padding: 0 6px;
     text-align: center;
 }
+
+/* The month grid: Almanac draws the day's events, so no dot */
+.almanac-marks .calendar-day.calendar-day-with-events,
+.almanac-marks .calendar-day.calendar-today.calendar-day-with-events {
+    background-image: none !important;
+}

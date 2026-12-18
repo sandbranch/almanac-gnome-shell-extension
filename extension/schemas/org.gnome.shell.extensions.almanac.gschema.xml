@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.almanac" path="/org/gnome/shell/extensions/almanac/">
+    <key name="color-by" type="s">
+      <choices>
+        <choice value="event"/>
+        <choice value="calendar"/>
+      </choices>
+      <default>'event'</default>
+      <summary>What gives an event its colour</summary>
+      <description>"event": each event its own colour from a palette, kept from day to day. "calendar": the colour of the calendar it is in, as GNOME Calendar shows it.</description>
+    </key>
+    <key name="month-marks" type="b">
+      <default>true</default>
+      <summary>Marks in the month grid</summary>
+      <description>Under each day in the clock menu's month grid, a short dash per event and a line per all-day event, in place of GNOME's single dot.</description>
+    </key>
+  </schema>
+</schemalist>

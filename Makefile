@@ -4,7 +4,8 @@ UUID    := almanac@sandbranch.github.io
 SOURCE  := extension
 BUILD   := build
 BUNDLE  := $(BUILD)/$(UUID).shell-extension.zip
-SOURCES := $(shell find $(SOURCE) -type f)
+SOURCES := $(shell find $(SOURCE) -type f -not -name '*.compiled')
+SCHEMA  := schemas/org.gnome.shell.extensions.almanac.gschema.xml
 ICS     := $(BUILD)/test.ics
 
 .PHONY: all pack install uninstall check clean
@@ -15,7 +16,9 @@ pack: $(BUNDLE)
 
 $(BUNDLE): $(SOURCES)
 	mkdir -p $(BUILD)
-	gnome-extensions pack $(SOURCE) --extra-source=calendars.js --extra-source=timeline.js --extra-source=strip.js \
+	find $(SOURCE) -name 'gschemas.compiled' -delete
+	gnome-extensions pack $(SOURCE) --schema=$(SCHEMA) --extra-source=calendars.js \
+		--extra-source=colors.js --extra-source=marks.js --extra-source=timeline.js --extra-source=strip.js \
 		--out-dir=$(BUILD) --force
 
 install: pack
@@ -29,6 +32,7 @@ uninstall:
 # the current time; screenshots go to OUT (default /tmp).
 check:
 	mkdir -p $(BUILD)
+	glib-compile-schemas $(SOURCE)/schemas
 	tools/make-test-calendar $(ICS)
 	ALMANAC_ICS=$(ICS) OUT=$${OUT:-/tmp} tools/try-shell tools/checks/day.sh
 	ALMANAC_ICS=$(ICS) OUT=$${OUT:-/tmp} tools/try-shell tools/checks/days.sh

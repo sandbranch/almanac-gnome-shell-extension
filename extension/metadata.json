@@ -1,10 +1,11 @@
 {
   "uuid": "almanac@sandbranch.github.io",
   "name": "Almanac",
-  "description": "Your day as a timeline in the clock menu.\n\nA strip shows the whole day at a glance. The events of the day you pick in the calendar are laid out by the hour, in their calendars' colours, with a line at the current time and the event that is on filling as it runs. All-day events sit on top. Click an event to open it in GNOME Calendar.",
+  "description": "Your day as a timeline in the clock menu.\n\nA strip shows the whole day at a glance. The events of the day you pick in the calendar are laid out by the hour, each in its own colour, with a line at the current time and the event that is on filling as it runs. All-day events sit on top as thin ribbons that show if they go on from or into other days. In the month grid, each day shows a dash per event and a bar per all-day event, instead of one dot. Click an event to open it in GNOME Calendar.",
   "shell-version": [
     "50"
   ],
+  "settings-schema": "org.gnome.shell.extensions.almanac",
   "url": "https://github.com/sandbranch/almanac-gnome-shell-extension",
-  "version-name": "0.6.0"
+  "version-name": "0.7.0"
 }

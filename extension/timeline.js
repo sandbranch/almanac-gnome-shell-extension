@@ -14,6 +14,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {formatDateWithCFormatString, formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {CalendarColors} from './calendars.js';
+import {colorsFor, FALLBACK_COLOR} from './colors.js';
 import {DayStrip} from './strip.js';
 
 const MINUTE = 60 * 1000;
@@ -22,7 +23,6 @@ const HOUR_HEIGHT = 40;        // logical pixels per hour
 const MIN_BLOCK = 22;          // the shortest an event is drawn
 const GUTTER = 40;             // room for the hour labels
 const FOLDED = 24;            // height of a folded stretch of free time
-const FALLBACK_COLOR = '#62a0ea';
 
 // GNOME Shell's own translations, for the words it already has
 const shell = s => GLib.dgettext('gnome-shell', s);
@@ -95,7 +95,7 @@ function scaleFactor() {
 
 export const DaySection = GObject.registerClass(
 class DaySection extends St.BoxLayout {
-    _init(extension, scrollView) {
+    _init(extension, scrollView, settings) {
         super._init({
             style_class: 'events-button almanac',
             orientation: Clutter.Orientation.VERTICAL,
@@ -104,6 +104,12 @@ class DaySection extends St.BoxLayout {
         this._ = extension.gettext.bind(extension);
         this._n = extension.ngettext.bind(extension);
         this._scrollView = scrollView;
+        this._settings = settings;
+        this._byCalendar = settings.get_string('color-by') === 'calendar';
+        this._settingsId = settings.connect('changed::color-by', () => {
+            this._byCalendar = settings.get_string('color-by') === 'calendar';
+            this._reload();
+        });
         this._nowLine = null;
         this._scrollLater = 0;
         this._source = null;
@@ -155,6 +161,15 @@ class DaySection extends St.BoxLayout {
         this.add_child(this._placeholder);
 
         this.connect('destroy', () => this._onDestroy());
+    }
+
+    // For the month grid's marks: the same colour rule as the timeline
+    get byCalendar() {
+        return this._byCalendar;
+    }
+
+    get calendarColors() {
+        return this._colors;
     }
 
     setEventSource(source, shellSection) {
@@ -262,11 +277,13 @@ class DaySection extends St.BoxLayout {
                 timed.push(event);
         }
 
+        this._eventColors = colorsFor(events, this._byCalendar, this._colors);
         this._updateTitle(events.length);
         this._fillAllDay(allDay);
         this._fillTimeline(timed);
         this._updateStrip(timed);
         this._placeholder.visible = events.length === 0;
+        this.onReload?.();
     }
 
     _updateTitle(count) {
@@ -289,20 +306,93 @@ class DaySection extends St.BoxLayout {
             : this._n('%d event', '%d events', count).format(count);
     }
 
+    /* One thin ribbon per all-day event. An event that began on an earlier
+     * day has a notch on its left end; one that goes on after this day has a
+     * point on its right end. */
     _fillAllDay(events) {
         this._allDay.destroy_all_children();
-        for (const event of events) {
-            const block = this._block(event, 'almanac-all-day-event');
-            const box = block._text;
-            box.add_child(label(event.summary, 'almanac-summary', true));
+        const sorted = events.slice().sort((a, b) => a.date - b.date || b.end - a.end);
+        for (const event of sorted) {
+            const fromBefore = event.date < this._start;
+            const continues = event.end > this._end;
             const span = Math.round((startOfDay(event.end) - startOfDay(event.date)) / DAY);
-            if (span > 1) {
-                const day = Math.round((this._start - startOfDay(event.date)) / DAY) + 1;
-                box.add_child(label(this._('day %d of %d').format(day, span), 'almanac-time'));
-            }
-            this._allDay.add_child(block);
+            const day = Math.round((this._start - startOfDay(event.date)) / DAY) + 1;
+            const note = span > 1 ? this._('day %d of %d').format(day, span) : null;
+            this._allDay.add_child(this._ribbon(event, fromBefore, continues, note));
         }
         this._allDay.visible = events.length > 0;
+    }
+
+    _ribbon(event, fromBefore, continues, note) {
+        const color = this._colorOf(event);
+        const shape = new St.DrawingArea({x_expand: true, y_expand: true});
+        const button = new St.Button({
+            style_class: 'almanac-ribbon',
+            can_focus: true,
+            x_expand: true,
+            child: new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true}),
+        });
+        shape.connect('repaint', area => {
+            const cr = area.get_context();
+            const [w, h] = area.get_surface_size();
+            const d = Math.min(h / 2, 7);   // depth of the notch and the point
+            const r = 4;
+            const [red, green, blue] = rgb(color);
+            cr.newPath();
+            if (fromBefore) {
+                cr.moveTo(0, 0);
+            } else {
+                cr.moveTo(r, 0);
+            }
+            if (continues) {
+                cr.lineTo(w - d, 0);
+                cr.lineTo(w, h / 2);
+                cr.lineTo(w - d, h);
+            } else {
+                cr.arc(w - r, r, r, -Math.PI / 2, 0);
+                cr.arc(w - r, h - r, r, 0, Math.PI / 2);
+            }
+            if (fromBefore) {
+                cr.lineTo(0, h);
+                cr.lineTo(d, h / 2);
+                cr.closePath();
+            } else {
+                cr.arc(r, h - r, r, Math.PI / 2, Math.PI);
+                cr.arc(r, r, r, Math.PI, 3 * Math.PI / 2);
+                cr.closePath();
+            }
+            const lift = button.hover || button.has_key_focus() ? 0.1 : 0;
+            cr.setSourceRGBA(red, green, blue, 0.32 + lift);
+            cr.fillPreserve();
+            cr.setSourceRGBA(red, green, blue, 0.9);
+            cr.setLineWidth(1);
+            cr.stroke();
+            cr.$dispose();
+        });
+        button.connect('notify::hover', () => shape.queue_repaint());
+        button.connect('key-focus-in', () => shape.queue_repaint());
+        button.connect('key-focus-out', () => shape.queue_repaint());
+
+        const line = new St.BoxLayout({
+            style_class: 'almanac-ribbon-text',
+            style: `padding-left: ${fromBefore ? 12 : 7}px; padding-right: ${continues ? 12 : 7}px;`,
+            x_expand: true,
+        });
+        const title = label(event.summary, 'almanac-summary', true);
+        title.x_expand = true;
+        line.add_child(title);
+        if (note)
+            line.add_child(label(note, 'almanac-time almanac-ribbon-note'));
+        button.child.add_child(shape);
+        button.child.add_child(line);
+        button.accessible_name = event.summary;
+        button._text = line;
+        button.connect('clicked', () => this._openCalendar(event));
+        return button;
+    }
+
+    _colorOf(event) {
+        return this._eventColors?.get(event.id) ?? FALLBACK_COLOR;
     }
 
     _fillTimeline(events) {
@@ -496,7 +586,7 @@ class DaySection extends St.BoxLayout {
             event,
             from: minutesOf(event.date),
             to: minutesOf(event.end),
-            color: this._colors.forEvent(event) ?? FALLBACK_COLOR,
+            color: this._colorOf(event),
             past: today && event.end.getTime() <= now,
         }));
         let first = Math.min(8 * 60, ...pills.map(p => p.from));
@@ -510,7 +600,7 @@ class DaySection extends St.BoxLayout {
     }
 
     _block(event, styleClass) {
-        const color = this._colors.forEvent(event) ?? FALLBACK_COLOR;
+        const color = this._colorOf(event);
         const block = new St.Button({
             style_class: styleClass,
             style: `border-color: ${color}; background-color: ${withAlpha(color, 0.22)};`,
@@ -577,6 +667,7 @@ class DaySection extends St.BoxLayout {
         if (this._scrollLater)
             GLib.source_remove(this._scrollLater);
         this._scrollLater = 0;
+        this._settings.disconnect(this._settingsId);
         for (const id of this._sourceIds)
             this._source?.disconnect(id);
         this._sourceIds = [];
@@ -599,6 +690,11 @@ function isMidnight(date) {
 
 function startOfDay(date) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function rgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
 function withAlpha(hex, alpha) {
