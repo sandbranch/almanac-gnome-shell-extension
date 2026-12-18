@@ -114,6 +114,7 @@
   .group { margin-top: 18px; }
   .group h3 { font-family: inherit; font-size: 14px; font-weight: 700; margin: 0 0 8px 4px; }
   .group h3 span { font-weight: 400; color: var(--ink-faint); }
+  .group-note { font-size: 13px; color: var(--ink-faint); margin: -4px 4px 8px; line-height: 1.45; }
   .rows { background: #2d2d32; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 54px; padding: 8px 14px; font-size: 15px; line-height: 1.35; }
   .row + .row { border-top: 1px solid rgba(255,255,255,0.06); }
@@ -212,6 +213,11 @@
   .almanac-now { display: flex; align-items: center; height: 8px; pointer-events: none; }
   .almanac-now-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--accent); }
   .almanac-now-line { flex: 1; height: 2px; background: var(--accent); }
+  .almanac.gnome .almanac-count { display: none; }
+  .almanac.gnome .almanac-title { color: var(--m-dim); font-weight: 700; font-size: 1em; }
+  .gnome-event { padding: 4px 4px 2px; }
+  .gnome-summary { font-weight: 700; }
+  .gnome-time { font-size: 0.8em; color: var(--m-dim); }
   .almanac-placeholder { text-align: center; color: var(--m-dim); padding: 6px 0 4px; }
   .menu-extra { background: var(--m-card); box-shadow: 0 0 0 1px var(--m-border); border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-weight: 700; }
   [hidden] { display: none !important; }
@@ -313,6 +319,7 @@
       <div class="window-body">
         <div class="group">
           <h3>The day</h3>
+          <p class="group-note">Turn both off for GNOME's own event list, with only the month grid changed.</p>
           <div class="rows">
             <label class="row"><span>Day strip<small>Compact: the whole day on one line, each event a pill</small></span><input type="checkbox" class="switch" id="pref-strip" checked></label>
             <label class="row"><span>Hour timeline<small>Detailed: the events laid out by the hour</small></span><input type="checkbox" class="switch" id="pref-timeline" checked></label>
@@ -357,7 +364,7 @@
 <div class="wrap">
   <section id="views">
     <h2>Two views of the day, and the month</h2>
-    <p class="lede">Use the compact view, the detailed one, or both. Each has its own switch, and each shows the all-day events in its own way.</p>
+    <p class="lede">Use the compact view, the detailed one, or both. Each has its own switch, and each shows the all-day events in its own way. Turn both off to keep GNOME's own list and change only the month grid.</p>
     <div class="views">
       <div>
         <span class="swatch" style="background:#62a0ea"></span>

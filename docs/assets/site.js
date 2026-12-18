@@ -99,9 +99,7 @@ const strip = document.getElementById('pref-strip');
 const timeline = document.getElementById('pref-timeline');
 const marks = document.getElementById('pref-marks');
 function syncDay() {
-    // One of the two views always stays on, as in the real preferences
-    strip.disabled = strip.checked && !timeline.checked;
-    timeline.disabled = timeline.checked && !strip.checked;
+    // Both off: GNOME's own list, as in the extension
     settings.strip = strip.checked;
     settings.timeline = timeline.checked;
     menu.render();

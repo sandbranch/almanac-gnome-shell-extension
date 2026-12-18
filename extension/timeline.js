@@ -111,6 +111,8 @@ export const DaySection = GObject.registerClass({
         this._settingsId = settings.connect('changed', (_settings, key) => {
             if (key === 'color-by')
                 this._byCalendar = settings.get_string('color-by') === 'calendar';
+            if (['show-strip', 'show-timeline'].includes(key))
+                this._sync();
             if (['color-by', 'show-strip', 'show-timeline'].includes(key))
                 this._reload();
         });
@@ -277,9 +279,11 @@ export const DaySection = GObject.registerClass({
     }
 
     /* GNOME hides its list when no calendar is set up; Almanac says
-     * "No Events" instead, so the menu looks the same either way. */
+     * "No Events" instead, so the menu looks the same either way. With
+     * both day views off, GNOME's list shows instead of this section. */
     _sync() {
-        this.visible = Boolean(this._source);
+        this.visible = Boolean(this._source) &&
+            (this._settings.get_boolean('show-strip') || this._settings.get_boolean('show-timeline'));
     }
 
     /* The theme's text colour tells a light menu (Ubuntu's Yaru, GNOME's

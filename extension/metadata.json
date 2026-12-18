@@ -7,5 +7,5 @@
   ],
   "settings-schema": "org.gnome.shell.extensions.almanac",
   "url": "https://github.com/sandbranch/almanac-gnome-shell-extension",
-  "version-name": "0.9.1"
+  "version-name": "0.10.0"
 }

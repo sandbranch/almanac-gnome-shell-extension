@@ -8,8 +8,9 @@ Almanac turns the event list in GNOME's clock menu into a timeline of the day.
 *The clock menu mid-morning, with a made-up calendar (from `make check`'s test calendar).*
 
 The day you pick in the menu's calendar is shown in two views, a compact
-one and a detailed one. Both are on by default; either can be turned off
-(see Preferences).
+one and a detailed one. Both are on by default; either can be turned off,
+or both, for GNOME's own list with only the month grid changed (see
+Preferences).
 
 The compact view, the day strip, shows the whole day at a glance under the
 heading: each event a pill in its colour, on a line from 08:00 to 18:00
@@ -43,8 +44,9 @@ then in two, so a busy day shows as busy at a glance.
 ## Preferences
 
 - **Day strip** and **Hour timeline:** the compact and the detailed view;
-  turn either off. One of them always stays on. The all-day bars go with
-  the strip, the all-day ribbons with the timeline.
+  turn either off. The all-day bars go with the strip, the all-day ribbons
+  with the timeline. Turn both off and GNOME's own event list is back, for
+  when you only want the month grid's marks.
 - **Colour events by:** each event its own colour (the default), or the
   colour of its calendar.
 - **Month grid: show each day's events:** the dashes and bars, or GNOME's

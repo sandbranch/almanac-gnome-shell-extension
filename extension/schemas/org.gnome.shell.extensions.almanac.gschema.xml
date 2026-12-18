@@ -18,7 +18,7 @@
     <key name="show-timeline" type="b">
       <default>true</default>
       <summary>Show the hour timeline</summary>
-      <description>The detailed view: all-day events as ribbons, then the day's events laid out by the hour. The preferences keep at least one of the strip and the timeline on.</description>
+      <description>The detailed view: all-day events as ribbons, then the day's events laid out by the hour. With both this and the strip off, GNOME's own event list shows instead.</description>
     </key>
     <key name="month-marks" type="b">
       <default>true</default>

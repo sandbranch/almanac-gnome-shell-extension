@@ -129,7 +129,9 @@ export class ClockMenu {
         this.allDay = el('div', 'almanac-all-day');
         this.timeline = el('div', 'almanac-timeline');
         this.placeholder = el('div', 'almanac-placeholder', 'No Events');
-        this.section.append(header, this.strip, this.allDay, this.timeline, this.placeholder);
+        // GNOME's own list, for when both of Almanac's views are off
+        this.gnomeList = el('div', 'gnome-list');
+        this.section.append(header, this.strip, this.allDay, this.timeline, this.placeholder, this.gnomeList);
 
         const clocks = el('div', 'menu-extra', 'Add World Clocks\u2026');
         const weather = el('div', 'menu-extra', 'Select Weather Location\u2026');
@@ -279,11 +281,45 @@ export class ClockMenu {
         const {allDay, timed} = splitDay(events, start, end);
         this.colors = colorsFor(events, this.settings.byCalendar, this._calendarColors);
         this.blocks = new Map();
+        const gnome = !this.settings.strip && !this.settings.timeline;
+        this.section.classList.toggle('gnome', gnome);
+        this._fillGnomeList(gnome ? events : null, start, end);
         this._title(start, end, events.length);
         this._fillAllDay(allDay, start, end);
         this._fillTimeline(timed, start, end);
         this._drawStrip(timed, allDay, start, end);
-        this.placeholder.hidden = events.length > 0;
+        this.placeholder.hidden = events.length > 0 || gnome;
+    }
+
+    /* GNOME Shell 50's list (dateMenu.js EventsSection): each event's title
+     * over its time, "All Day", the dates of one over several days, or the
+     * start and end. */
+    _fillGnomeList(events, start, end) {
+        const list = this.gnomeList;
+        list.replaceChildren();
+        list.hidden = events === null;
+        if (events === null)
+            return;
+        const date = d => `${two(d.getMonth() + 1)}/${two(d.getDate())}`;
+        for (const event of events) {
+            let when;
+            if (event.date.getTime() === start.getTime() && event.end.getTime() === end.getTime()) {
+                when = 'All Day';
+            } else if (event.date < start || event.end > end) {
+                const midnight = d => d.getHours() === 0 && d.getMinutes() === 0;
+                const last = midnight(event.end) ? new Date(event.end - DAY) : event.end;
+                when = midnight(event.date) && midnight(event.end)
+                    ? `${date(event.date)} - ${date(last)}`
+                    : `${date(event.date)} ${time(event.date)} - ${date(last)} ${time(event.end)}`;
+            } else {
+                when = `${time(event.date)} - ${time(event.end)}`;
+            }
+            const row = el('div', 'gnome-event');
+            row.append(el('div', 'gnome-summary', event.summary), el('div', 'gnome-time', when));
+            list.append(row);
+        }
+        if (events.length === 0)
+            list.append(el('div', 'almanac-placeholder', 'No Events'));
     }
 
     _title(start, end, count) {
@@ -296,7 +332,7 @@ export class ClockMenu {
         else if (start > now && start - now <= DAY)
             title = 'Tomorrow';
         else
-            title = `${weekday(start)}, ${monthName(start)} ${start.getDate()}` +
+            title = `${this.section.classList.contains('gnome') ? '' : `${weekday(start)}, `}${monthName(start)} ${start.getDate()}` +
                 (start.getFullYear() === now.getFullYear() ? '' : ` ${start.getFullYear()}`);
         this.title.textContent = title;
         this.count.textContent = count === 0 ? '' : `${count} event${count === 1 ? '' : 's'}`;

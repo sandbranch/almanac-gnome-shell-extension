@@ -3,7 +3,8 @@
  *
  * GNOME's own events section stays in place, hidden; Almanac sits beside it
  * in the clock menu and follows the same event source and the same selected
- * day. Disabling Almanac shows GNOME's list again.
+ * day. With both of Almanac's day views turned off, or Almanac disabled,
+ * GNOME's list shows again.
  *
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */
@@ -40,12 +41,15 @@ export default class Almanac extends Extension {
             section.setEventSource(dateMenu._eventSource, events);
         section.setDate(events._startDate ?? new Date());
 
-        // GNOME's section keeps its own visibility up to date: keep it hidden
-        events.hide();
+        // GNOME's section keeps its own visibility up to date: keep it
+        // hidden while Almanac shows the day
         this._visibleId = events.connect('notify::visible', () => {
-            if (events.visible)
+            if (events.visible && this._dayShown())
                 events.hide();
         });
+        this._dayIds = ['changed::show-strip', 'changed::show-timeline'].map(signal =>
+            this._settings.connect(signal, () => this._syncDay()));
+        this._syncDay();
 
         // The month grid: Almanac's marks in place of GNOME's dots
         this._calendar = dateMenu._calendar;
@@ -57,6 +61,19 @@ export default class Almanac extends Extension {
         this._openId = dateMenu.menu.connect('open-state-changed',
             (_menu, open) => section.setOpen(open));
         section.setOpen(dateMenu.menu.isOpen);
+    }
+
+    _dayShown() {
+        return this._settings.get_boolean('show-strip') ||
+            this._settings.get_boolean('show-timeline');
+    }
+
+    // Both day views off: GNOME's own list, with only the month grid changed
+    _syncDay() {
+        if (this._dayShown())
+            this._events.hide();
+        else
+            this._events._sync();   // GNOME works out its own visibility
     }
 
     _syncMarks() {
@@ -75,6 +92,8 @@ export default class Almanac extends Extension {
 
     disable() {
         this._settings.disconnect(this._marksId);
+        for (const id of this._dayIds)
+            this._settings.disconnect(id);
         if (this._marks) {
             this._calendar.remove_effect(this._marks);
             this._calendar.remove_style_class_name('almanac-marks');

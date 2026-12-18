@@ -16,9 +16,11 @@ export default class AlmanacPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         const page = new Adw.PreferencesPage();
-        // The day: at least one of the strip and the timeline stays on, so
-        // the switch of the last one on is greyed out
-        const day = new Adw.PreferencesGroup({title: _('The day')});
+        // The day: with both views off, GNOME's own list is back
+        const day = new Adw.PreferencesGroup({
+            title: _('The day'),
+            description: _('Turn both off for GNOME\u2019s own event list, with only the month grid changed.'),
+        });
         const strip = new Adw.SwitchRow({
             title: _('Day strip'),
             subtitle: _('Compact: the whole day on one line, each event a pill'),
@@ -29,13 +31,6 @@ export default class AlmanacPreferences extends ExtensionPreferences {
         });
         settings.bind('show-strip', strip, 'active', Gio.SettingsBindFlags.DEFAULT);
         settings.bind('show-timeline', timeline, 'active', Gio.SettingsBindFlags.DEFAULT);
-        const syncDay = () => {
-            strip.sensitive = !strip.active || timeline.active;
-            timeline.sensitive = !timeline.active || strip.active;
-        };
-        const stripId = strip.connect('notify::active', syncDay);
-        const timelineId = timeline.connect('notify::active', syncDay);
-        syncDay();
         day.add(strip);
         day.add(timeline);
         page.add(day);
@@ -57,8 +52,6 @@ export default class AlmanacPreferences extends ExtensionPreferences {
         window.connect('close-request', () => {
             settings.disconnect(settingsId);
             row.disconnect(rowId);
-            strip.disconnect(stripId);
-            timeline.disconnect(timelineId);
             return false;
         });
         group.add(row);
