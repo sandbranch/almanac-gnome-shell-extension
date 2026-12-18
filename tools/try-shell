@@ -1,0 +1,125 @@
+#!/bin/bash
+# Run Almanac in a headless nested GNOME Shell, without touching the real
+# session: its own session bus, its own runtime folder, and its own config,
+# data and cache directories, so dconf, enabled extensions and calendars are
+# all throwaway.
+#
+#   tools/try-shell SCRIPT       start it, run SCRIPT (bash) inside, stop it
+#   ALMANAC_ICS=FILE             the local "Personal" calendar to start with
+#   ALMANAC_STUB_CALENDAR=1      a stand-in GNOME Calendar, the default for
+#                                text/calendar, that only writes its
+#                                arguments to $SANDBOX/calendar-args
+#   ALMANAC_OFF=1                start with Almanac disabled (GNOME's own list)
+#   ALMANAC_MONITOR=1920x1080    the virtual monitor's size (default 1280x800)
+#
+# SCRIPT can use:
+#   shell_eval JS      run JS in the nested shell, print the result
+#   shell_shot FILE    save a PNG of the virtual monitor
+#   shell_log          the nested shell's log so far
+#
+# Eval and screenshots need GNOME Shell's unsafe mode, which a helper
+# extension, written only into the throwaway data directory, switches on.
+set -eu
+cd "$(dirname "$0")/.."
+root=$PWD
+script=$(realpath "$1")
+uuid=almanac@sandbranch.github.io
+
+sandbox=$(mktemp -d)
+cleanup() {
+    set +e
+    # A nested document portal can still have $sandbox/run/doc mounted
+    fusermount3 -uz "$sandbox/run/doc" 2>/dev/null
+    rm -rf "$sandbox" 2>/dev/null || { sleep 1; rm -rf "$sandbox"; }
+}
+trap cleanup EXIT
+trap "exit 1" INT TERM
+
+mkdir -p "$sandbox"/{config,cache,data/gnome-shell/extensions}
+extensions=$sandbox/data/gnome-shell/extensions
+ln -s "$root/extension" "$extensions/$uuid"
+
+# Evolution Data Server keeps the built-in Personal calendar here
+if [ -n "${ALMANAC_ICS:-}" ]; then
+    mkdir -p "$sandbox/data/evolution/calendar/system"
+    cp "$ALMANAC_ICS" "$sandbox/data/evolution/calendar/system/calendar.ics"
+fi
+
+if [ -n "${ALMANAC_STUB_CALENDAR:-}" ]; then
+    mkdir -p "$sandbox/data/applications"
+    printf '#!/bin/sh\nprintf "%%s\\n" "$@" >> "%s/calendar-args"\n' "$sandbox" > "$sandbox/calendar-stub"
+    chmod +x "$sandbox/calendar-stub"
+    printf '[Desktop Entry]\nType=Application\nName=Calendar\nExec=%s %%U\nMimeType=text/calendar;\n' \
+        "$sandbox/calendar-stub" > "$sandbox/data/applications/org.gnome.Calendar.desktop"
+    printf '[Default Applications]\ntext/calendar=org.gnome.Calendar.desktop\n' > "$sandbox/config/mimeapps.list"
+    update-desktop-database "$sandbox/data/applications"
+fi
+
+major=$(gnome-shell --version | grep -o '[0-9]*' | head -1)
+mkdir "$extensions/unsafe-mode@almanac.test"
+cat > "$extensions/unsafe-mode@almanac.test/metadata.json" <<META
+{"uuid": "unsafe-mode@almanac.test", "name": "Unsafe mode for tests",
+ "description": "Test sandbox only.", "shell-version": ["$major"],
+ "session-modes": ["user", "unlock-dialog"]}
+META
+cat > "$extensions/unsafe-mode@almanac.test/extension.js" <<'JS'
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+export default class UnsafeMode extends Extension {
+    enable() {
+        global.context.unsafe_mode = true;
+    }
+
+    disable() {
+        global.context.unsafe_mode = false;
+    }
+}
+JS
+
+# Its own runtime folder: services the nested session starts (the document
+# portal above all) would otherwise mount and unmount over the real session's.
+mkdir -m 700 "$sandbox/run"
+export XDG_RUNTIME_DIR=$sandbox/run
+export WAYLAND_DISPLAY=almanac-test
+unset DISPLAY
+
+enabled="\"unsafe-mode@almanac.test\""
+[ -n "${ALMANAC_OFF:-}" ] || enabled="$enabled, \"$uuid\""
+export XDG_CONFIG_HOME=$sandbox/config XDG_CACHE_HOME=$sandbox/cache \
+    XDG_DATA_HOME=$sandbox/data SANDBOX=$sandbox SCRIPT=$script \
+    UUID=$uuid ROOT=$root ENABLED=$enabled
+
+dbus-run-session -- bash -c '
+    set -eu
+    gsettings set org.gnome.shell enabled-extensions "[$ENABLED]"
+    gsettings set org.gnome.shell welcome-dialog-last-shown-version "999"
+
+    gnome-shell --headless --virtual-monitor ${ALMANAC_MONITOR:-1280x800} --wayland --no-x11 \
+        --wayland-display almanac-test > "$SANDBOX/shell.log" 2>&1 &
+    shell=$!
+    trap "kill $shell 2>/dev/null; wait $shell 2>/dev/null || true" EXIT
+
+    shell_eval() {
+        gdbus call --session --dest org.gnome.Shell \
+            --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "$1"
+    }
+    shell_shot() {
+        gdbus call --session --dest org.gnome.Shell.Screenshot \
+            --object-path /org/gnome/Shell/Screenshot \
+            --method org.gnome.Shell.Screenshot.Screenshot false false \
+            "$(realpath "$1")" >/dev/null
+    }
+    shell_log() {
+        cat "$SANDBOX/shell.log"
+    }
+
+    for _ in $(seq 60); do
+        [ "$(shell_eval "global.context.unsafe_mode" 2>/dev/null)" = "(true, '"'"'true'"'"')" ] && break
+        sleep 0.5
+    done
+    shell_eval "Main.overview.hide()" >/dev/null
+    # The unsafe mode notice would show in every screenshot.
+    shell_eval "Main.messageTray.getSources().forEach(s => s.destroy())" >/dev/null
+
+    source "$SCRIPT"
+'

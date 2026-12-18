@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Write a test calendar (.ics) for today, for tools/try-shell's ALMANAC_ICS.
+
+    tools/make-test-calendar OUT.ics [--empty-today]
+
+Times are written in UTC, worked out from local time, as calendars from a
+server carry them (floating times are read differently by GNOME Shell and
+GNOME Calendar).
+Today holds: an all-day event, a three-day event that started yesterday, a
+daily stand-up (recurring, so the calendar server sends it as an occurrence),
+two meetings that overlap, lunch, and one event that is on right now. Tomorrow
+holds one more, for the day after.
+"""
+import datetime as dt
+import sys
+
+out = sys.argv[1]
+empty = "--empty-today" in sys.argv
+now = dt.datetime.now().replace(second=0, microsecond=0)
+today = now.date()
+day = dt.timedelta(days=1)
+
+
+def stamp(t):
+    return t.astimezone(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def at(hour, minute=0, date=today):
+    return dt.datetime.combine(date, dt.time(hour, minute))
+
+
+events = []
+
+
+def timed(uid, summary, start, end, extra=""):
+    events.append(f"BEGIN:VEVENT\nUID:{uid}\nDTSTAMP:{stamp(now)}\nSUMMARY:{summary}\n"
+                  f"DTSTART:{stamp(start)}\nDTEND:{stamp(end)}\n{extra}END:VEVENT")
+
+
+def all_day(uid, summary, first, days=1):
+    events.append(f"BEGIN:VEVENT\nUID:{uid}\nDTSTAMP:{stamp(now)}\nSUMMARY:{summary}\n"
+                  f"DTSTART;VALUE=DATE:{first:%Y%m%d}\nDTEND;VALUE=DATE:{first + days * day:%Y%m%d}\nEND:VEVENT")
+
+
+if not empty:
+    all_day("almanac-allday", "Lucia", today)
+    all_day("almanac-trip", "Conference in Gothenburg", today - day, 3)
+    timed("almanac-standup", "Stand-up", at(9), at(9, 15), "RRULE:FREQ=DAILY;COUNT=30\n")
+    # The stand-up started a week ago, so today's is an occurrence of a recurrence
+    events[-1] = events[-1].replace(stamp(at(9)), stamp(at(9) - 7 * day), 1) \
+        .replace(stamp(at(9, 15)), stamp(at(9, 15) - 7 * day), 1)
+    timed("almanac-review", "Design review", at(10), at(11))
+    timed("almanac-budget", "Budget call", at(10, 30), at(11, 30))
+    timed("almanac-lunch", "Lunch with Anna", at(12), at(13))
+    timed("almanac-now", "Writing session", now - dt.timedelta(minutes=40), now + dt.timedelta(minutes=50))
+timed("almanac-tomorrow", "Dentist", at(14, date=today + day), at(14, 45, date=today + day))
+
+with open(out, "w") as f:
+    f.write("BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//sandbranch//Almanac tests//EN\n")
+    f.write("\n".join(events))
+    f.write("\nEND:VCALENDAR\n")

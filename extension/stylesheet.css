@@ -1,0 +1,106 @@
+/* Almanac. Sizes follow GNOME's own events section; colours mostly come
+ * from the theme's text colour, so light and dark both work. */
+
+.almanac {
+    padding: 8px 12px 10px;
+}
+
+.almanac-header-button {
+    border-radius: 6px;
+}
+
+.almanac-count {
+    font-size: 0.85em;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.almanac-status {
+    font-size: 0.85em;
+    color: #8ff0a4;
+    padding: 2px 0 6px;
+}
+
+.almanac-all-day {
+    spacing: 3px;
+    padding-bottom: 6px;
+}
+
+.almanac-all-day-event,
+.almanac-event {
+    border-left-width: 3px;
+    border-radius: 4px;
+    padding: 2px 6px;
+    text-align: left;
+}
+
+.almanac-all-day-event:hover,
+.almanac-event:hover,
+.almanac-all-day-event:focus,
+.almanac-event:focus {
+    box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.08);
+}
+
+.almanac-summary {
+    font-weight: bold;
+    font-size: 0.9em;
+}
+
+.almanac-time {
+    font-size: 0.8em;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.almanac-inline-time {
+    padding-left: 6px;
+}
+
+.almanac-hour {
+    font-size: 0.75em;
+    color: rgba(255, 255, 255, 0.5);
+    text-align: right;
+}
+
+.almanac-hour-line {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.almanac-now-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background-color: #ff7b63;
+}
+
+.almanac-now-line {
+    height: 2px;
+    background-color: #ff7b63;
+}
+
+.almanac-now {
+    height: 8px;
+}
+
+.almanac-progress {
+    height: 3px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.15);
+    margin-bottom: 2px;
+}
+
+.almanac-progress-fill {
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.85);
+}
+
+.almanac-title {
+    text-align: left;
+}
+
+.almanac-free {
+    font-size: 0.8em;
+    color: rgba(255, 255, 255, 0.55);
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+    padding: 0 6px;
+    text-align: center;
+}
