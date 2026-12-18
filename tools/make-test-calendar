@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write a test calendar (.ics) for today, for tools/try-shell's ALMANAC_ICS.
 
-    tools/make-test-calendar OUT.ics [--empty-today]
+    tools/make-test-calendar OUT.ics [--empty-today] [--no-now]
 
 Times are written in UTC, worked out from local time, as calendars from a
 server carry them (floating times are read differently by GNOME Shell and
@@ -9,7 +9,8 @@ GNOME Calendar).
 Today holds: an all-day event, a three-day event that started yesterday, a
 daily stand-up (recurring, so the calendar server sends it as an occurrence),
 two meetings that overlap, lunch, and one event that is on right now. Tomorrow
-holds one more, for the day after.
+holds one more, for the day after. --no-now leaves out the event made around
+the current time (for screenshots taken mid-morning, where the others are on).
 """
 import datetime as dt
 import sys
@@ -52,7 +53,8 @@ if not empty:
     timed("almanac-review", "Design review", at(10), at(11))
     timed("almanac-budget", "Budget call", at(10, 30), at(11, 30))
     timed("almanac-lunch", "Lunch with Anna", at(12), at(13))
-    timed("almanac-now", "Writing session", now - dt.timedelta(minutes=40), now + dt.timedelta(minutes=50))
+    if "--no-now" not in sys.argv:
+        timed("almanac-now", "Writing session", now - dt.timedelta(minutes=40), now + dt.timedelta(minutes=50))
 timed("almanac-tomorrow", "Dentist", at(14, date=today + day), at(14, 45, date=today + day))
 
 with open(out, "w") as f:

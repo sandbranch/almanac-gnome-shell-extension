@@ -1,10 +1,10 @@
 {
   "uuid": "almanac@sandbranch.github.io",
   "name": "Almanac",
-  "description": "Your day as a timeline in the clock menu.\n\nThe events of the day you pick in the calendar are laid out by the hour, in their calendars' colours, with a line at the current time and a bar that fills as an event runs. All-day events sit on top. Click an event to open it in GNOME Calendar.",
+  "description": "Your day as a timeline in the clock menu.\n\nThe events of the day you pick in the calendar are laid out by the hour, in their calendars' colours, with a line at the current time and the event that is on filling as it runs. All-day events sit on top. Click an event to open it in GNOME Calendar.",
   "shell-version": [
     "50"
   ],
   "url": "https://github.com/sandbranch/almanac-gnome-shell-extension",
-  "version-name": "0.5.0"
+  "version-name": "0.5.1"
 }

@@ -124,7 +124,8 @@ class DaySection extends St.BoxLayout {
         this.add_child(this._header);
 
         this._status = new St.Label({style_class: 'almanac-status', visible: false});
-        this._status.clutter_text.ellipsize = 3; // Pango.EllipsizeMode.END
+        this._status.clutter_text.line_wrap = true;
+        this._status.clutter_text.ellipsize = 0;
         this.add_child(this._status);
 
         this._allDay = new St.BoxLayout({
@@ -277,7 +278,7 @@ class DaySection extends St.BoxLayout {
         this._allDay.destroy_all_children();
         for (const event of events) {
             const block = this._block(event, 'almanac-all-day-event');
-            const box = block.child;
+            const box = block._text;
             box.add_child(label(event.summary, 'almanac-summary', true));
             const span = Math.round((startOfDay(event.end) - startOfDay(event.date)) / DAY);
             if (span > 1) {
@@ -369,7 +370,7 @@ class DaySection extends St.BoxLayout {
         for (const p of placed) {
             const {event} = p;
             const block = this._block(event, 'almanac-event');
-            const box = block.child;
+            const box = block._text;
             const tall = y(p.to) - y(p.from) >= 38;
             const time = formatTime(event.date, {timeOnly: true});
             if (tall) {
@@ -388,16 +389,19 @@ class DaySection extends St.BoxLayout {
             if (today && event.date.getTime() <= now && now < event.end.getTime()) {
                 block.add_style_class_name('almanac-current');
                 const done = (now - event.date) / (event.end - event.date);
-                const bar = new St.Widget({style_class: 'almanac-progress', x_expand: true});
-                const fill = new St.Widget({style_class: 'almanac-progress-fill'});
-                bar.add_child(fill);
-                bar.connect('notify::allocation', () => {
-                    const w = Math.round(bar.width * done);
-                    if (fill.width !== w)
-                        fill.set_size(w, bar.height);
+                // The block fills from the left as the event runs, behind
+                // the text, so it shows at any height
+                const fill = new St.Widget({
+                    style_class: 'almanac-progress',
+                    x_align: Clutter.ActorAlign.START,
+                    y_expand: true,
                 });
-                box.add_child(new St.Widget({y_expand: true}));
-                box.add_child(bar);
+                block.child.insert_child_below(fill, null);
+                block.child.connect('notify::allocation', () => {
+                    const [w, h] = [Math.round(block.child.width * done), block.child.height];
+                    if (fill.width !== w || fill.height !== h)
+                        fill.set_size(w, h);
+                });
             }
             this._add(block, {y0: y(p.from), y1: y(p.to), column: p.column, columns: p.columns});
         }
@@ -486,11 +490,19 @@ class DaySection extends St.BoxLayout {
             style: `border-color: ${color}; background-color: ${withAlpha(color, 0.22)};`,
             can_focus: true,
             x_expand: true,
-            child: new St.BoxLayout({
-                orientation: Clutter.Orientation.VERTICAL,
+            // The text, over a progress fill on the current event
+            child: new St.Widget({
+                layout_manager: new Clutter.BinLayout(),
                 x_expand: true,
+                y_expand: true,
             }),
         });
+        block._text = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            x_expand: true,
+            y_align: Clutter.ActorAlign.START,
+        });
+        block.child.add_child(block._text);
         block.child.clip_to_allocation = true;
         block.accessible_name = event.summary;
         block.connect('clicked', () => this._openCalendar(event));

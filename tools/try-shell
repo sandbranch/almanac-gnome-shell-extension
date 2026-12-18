@@ -10,6 +10,11 @@
 #                                text/calendar, that only writes its
 #                                arguments to $SANDBOX/calendar-args
 #   ALMANAC_OFF=1                start with Almanac disabled (GNOME's own list)
+#   ALMANAC_TZ=America/Los_Angeles  run in another time zone (for screenshots at
+#                                another time of day): under bubblewrap, with
+#                                the system zone's file replaced by this one,
+#                                since Evolution Data Server reads the zone
+#                                from /etc/localtime, and GJS from TZ
 #   ALMANAC_MONITOR=1920x1080    the virtual monitor's size (default 1280x800)
 #
 # SCRIPT can use:
@@ -21,6 +26,21 @@
 # extension, written only into the throwaway data directory, switches on.
 set -eu
 cd "$(dirname "$0")/.."
+
+if [ -n "${ALMANAC_TZ:-}" ] && [ -z "${ALMANAC_IN_TZ:-}" ]; then
+    zone=/usr/share/zoneinfo/$ALMANAC_TZ
+    [ -f "$zone" ] || { echo "no such time zone: $ALMANAC_TZ" >&2; exit 1; }
+    tzfile=$(mktemp)
+    echo "$ALMANAC_TZ" > "$tzfile"
+    system=$(realpath /etc/localtime)
+    extra=()
+    [ -e /etc/timezone ] && extra=(--ro-bind "$tzfile" /etc/timezone)
+    status=0
+    ALMANAC_IN_TZ=1 TZ=$ALMANAC_TZ bwrap --dev-bind / / --ro-bind "$zone" "$system" "${extra[@]}" \
+        -- "$0" "$@" || status=$?
+    rm -f "$tzfile"
+    exit $status
+fi
 root=$PWD
 script=$(realpath "$1")
 uuid=almanac@sandbranch.github.io
