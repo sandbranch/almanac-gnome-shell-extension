@@ -1,6 +1,6 @@
 /* The day strip: the whole day on one line, each timed event a pill in its
- * calendar's colour, and a mark at the current time. Overlapping events
- * stack in thin lanes. A click on a pill emits event-activated with that event's id.
+ * colour, and a mark at the current time. Overlapping events stack in thin
+ * lanes. A click on a pill emits event-activated with that event's id.
  *
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */
@@ -11,6 +11,9 @@ import PangoCairo from 'gi://PangoCairo';
 import St from 'gi://St';
 
 import {formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
+
+import {rgb} from './colors.js';
+import {MINUTE, MINUTES_IN_DAY} from './days.js';
 
 const PILL = 8;        // height of a lane
 const LANE_GAP = 2;
@@ -60,7 +63,7 @@ export const DayStrip = GObject.registerClass({
         // Labels at the start, the middle and the end, on whole hours
         const hours = [from, Math.round((from + to) / 120) * 60, to];
         this._labels = [...new Set(hours)].map(m =>
-            [m, m === 24 * 60 ? '24' : formatTime(new Date(dayStart + m * 60000), {timeOnly: true})]);
+            [m, m === MINUTES_IN_DAY ? '24' : formatTime(new Date(dayStart + m * MINUTE), {timeOnly: true})]);
 
         this.queue_relayout();
         this.queue_repaint();
@@ -78,7 +81,7 @@ export const DayStrip = GObject.registerClass({
         return [h, h];
     }
 
-    // Logical x of a minute, and the minute at a logical x
+    // The x of a minute of the day
     _x(minute, width) {
         const pad = 4;
         return pad + (minute - this._from) / Math.max(1, this._to - this._from) * (width - 2 * pad);
@@ -86,7 +89,7 @@ export const DayStrip = GObject.registerClass({
 
     vfunc_repaint() {
         const cr = this.get_context();
-        const [width, height] = this.get_surface_size();
+        const [width] = this.get_surface_size();
         const node = this.get_theme_node();
         const fg = node.get_foreground_color();
         const ink = (alpha) => cr.setSourceRGBA(fg.red / 255, fg.green / 255, fg.blue / 255, alpha);
@@ -150,7 +153,6 @@ export const DayStrip = GObject.registerClass({
         });
 
         cr.$dispose();
-        void height;
     }
 
     _onClick(event) {
@@ -179,11 +181,6 @@ export const DayStrip = GObject.registerClass({
         return Clutter.EVENT_STOP;
     }
 });
-
-function rgb(hex) {
-    const n = parseInt(hex.slice(1), 16);
-    return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
 
 function roundedRect(cr, x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);

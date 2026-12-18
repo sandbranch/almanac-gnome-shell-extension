@@ -18,7 +18,7 @@ $(BUNDLE): $(SOURCES)
 	mkdir -p $(BUILD)
 	find $(SOURCE) -name 'gschemas.compiled' -delete
 	gnome-extensions pack $(SOURCE) --schema=$(SCHEMA) --extra-source=calendars.js \
-		--extra-source=colors.js --extra-source=marks.js --extra-source=timeline.js --extra-source=strip.js \
+		--extra-source=colors.js --extra-source=days.js --extra-source=marks.js --extra-source=timeline.js --extra-source=strip.js \
 		--out-dir=$(BUILD) --force
 
 install: pack

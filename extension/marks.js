@@ -13,6 +13,7 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import {colorsFor} from './colors.js';
+import {splitDay} from './days.js';
 
 const DASH = 5;            // width of an event's dash
 const DASH_GAP = 2;
@@ -27,6 +28,34 @@ class MonthMarks extends Clutter.Effect {
     _init(section) {
         super._init();
         this._section = section;
+        this._days = null;   // per button: {allDay, timed, colors}
+        this._for = null;    // the calendar's button list they were made for
+    }
+
+    // Events, settings or colours changed: work the days out again
+    invalidate() {
+        this._days = null;
+        this.queue_repaint();
+    }
+
+    // The calendar repaints on hover and focus; its days change only with
+    // the month or the events, so they are worked out once per change
+    _daysOf(calendar, source) {
+        if (this._days && this._for === calendar._buttons)
+            return this._days;
+        this._for = calendar._buttons;
+        this._days = calendar._buttons.map(button => {
+            const day = button._date;
+            const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+            const end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+            const events = source.getEvents(start, end);
+            return {
+                start, end,
+                ...splitDay(events, start, end),
+                colors: colorsFor(events, this._section.byCalendar, this._section.calendarColors),
+            };
+        });
+        return this._days;
     }
 
     vfunc_paint_node(node, paintContext, flags) {
@@ -47,14 +76,12 @@ class MonthMarks extends Clutter.Effect {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const month = calendar._selectedDate.getMonth();
 
+        const days = this._daysOf(calendar, source);
         for (const [i, button] of buttons.entries()) {
-            const day = button._date;
-            const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
-            const end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
-            const events = source.getEvents(start, end);
-            if (events.length === 0)
+            const {start, end, allDay, timed, colors} = days[i];
+            if (allDay.length === 0 && timed.length === 0)
                 continue;
-            const colors = colorsFor(events, this._section.byCalendar, this._section.calendarColors);
+            const day = button._date;
             const box = button.get_allocation_box();
             const [x, y] = [box.x1, box.y1];
             const [w, h] = [box.get_width(), box.get_height()];
@@ -67,11 +94,6 @@ class MonthMarks extends Clutter.Effect {
             const gapRight = sameRow(next) ? next.get_allocation_box().x1 - box.x2 : 0;
             const gapLeft = sameRow(prev) ? x - prev.get_allocation_box().x2 : 0;
 
-            const allDay = events.filter(e => e.date <= start && e.end >= end ||
-                isMidnight(e.date) && isMidnight(e.end) && e.end > e.date)
-                .sort((a, b) => a.date - b.date || b.end - a.end || (a.id < b.id ? -1 : 1));
-            const timed = events.filter(e => !allDay.includes(e));
-
             const lanes = Math.min(MAX_LANES, allDay.length);
             for (let lane = 0; lane < lanes; lane++) {
                 const event = allDay[lane];
@@ -81,7 +103,7 @@ class MonthMarks extends Clutter.Effect {
                 addRect(node, colors.get(event.id), alpha, left, top, right, top + LINE * scale);
             }
 
-            const dashes = timed.sort((a, b) => a.date - b.date).slice(0, MAX_DASHES);
+            const dashes = timed.slice(0, MAX_DASHES);
             if (dashes.length > 0) {
                 const top = y + h - (BOTTOM + lanes * LANE + LINE + 1) * scale;
                 const width = (dashes.length * DASH + (dashes.length - 1) * DASH_GAP) * scale;
@@ -106,8 +128,4 @@ function addRect(node, hex, alpha, x1, y1, x2, y2) {
         x1: Math.round(x1), y1: Math.round(y1), x2: Math.round(x2), y2: Math.round(y2),
     }));
     node.add_child(rect);
-}
-
-function isMidnight(date) {
-    return date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0;
 }

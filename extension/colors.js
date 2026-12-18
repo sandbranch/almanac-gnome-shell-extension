@@ -12,6 +12,8 @@
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */
 
+import {DAY} from './days.js';
+
 // GNOME HIG palette: blue 3, green 3, yellow 3, orange 3, purple 2,
 // light blue 1, brown 1, and a teal between green and blue
 export const PALETTE = [
@@ -20,8 +22,6 @@ export const PALETTE = [
 ];
 
 export const FALLBACK_COLOR = PALETTE[0];
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /* events: the day's events. Returns a Map of event id -> '#rrggbb'. */
 export function colorsFor(events, byCalendar, calendarColors) {
@@ -63,6 +63,18 @@ export function colorsFor(events, byCalendar, calendarColors) {
         colors.set(event.id, color);
     }
     return colors;
+}
+
+// '#rrggbb' as [r, g, b], each 0 to 1, for cairo
+export function rgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+// '#rrggbb' as a CSS rgba() with the given alpha
+export function withAlpha(hex, alpha) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
 // "calendar\nevent\nrecurrence": every occurrence shares the first two parts

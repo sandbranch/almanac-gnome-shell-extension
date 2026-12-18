@@ -1,4 +1,5 @@
-/* Almanac: the clock menu's event list, as a timeline of the day.
+/* Almanac: the clock menu's event list, as a timeline of the day, and the
+ * month grid's dots as a mark per event.
  *
  * GNOME's own events section stays in place, hidden; Almanac sits beside it
  * in the clock menu and follows the same event source and the same selected
@@ -23,9 +24,8 @@ export default class Almanac extends Extension {
         this._section = new DaySection(this, dateMenu._displaysSection, this._settings);
         events.get_parent().insert_child_above(this._section, events);
 
-        // Follow what the shell tells its own section
-        this._setDate = events.setDate;
-        this._setEventSource = events.setEventSource;
+        // Follow what the shell tells its own section: wrappers on this one
+        // instance, deleted in disable() so the class's methods show again
         const section = this._section;
         events.setDate = function (date) {
             this.constructor.prototype.setDate.call(this, date);
@@ -41,7 +41,6 @@ export default class Almanac extends Extension {
         section.setDate(events._startDate ?? new Date());
 
         // GNOME's section keeps its own visibility up to date: keep it hidden
-        this._wasVisible = events.visible;
         events.hide();
         this._visibleId = events.connect('notify::visible', () => {
             if (events.visible)
@@ -53,7 +52,7 @@ export default class Almanac extends Extension {
         this._marks = null;
         this._syncMarks();
         this._marksId = this._settings.connect('changed::month-marks', () => this._syncMarks());
-        this._section.onReload = () => this._marks?.queue_repaint();
+        this._reloadedId = this._section.connect('reloaded', () => this._marks?.invalidate());
 
         this._openId = dateMenu.menu.connect('open-state-changed',
             (_menu, open) => section.setOpen(open));
@@ -83,6 +82,7 @@ export default class Almanac extends Extension {
         }
         this._calendar = null;
         this._settings = null;
+        this._section.disconnect(this._reloadedId);
         const events = this._events;
         events.disconnect(this._visibleId);
         Main.panel.statusArea.dateMenu.menu.disconnect(this._openId);
@@ -90,7 +90,7 @@ export default class Almanac extends Extension {
         delete events.setEventSource;
         this._section.destroy();
         this._section = null;
-        events._sync();
+        events._sync();   // GNOME's section works out its own visibility again
         this._events = null;
     }
 }

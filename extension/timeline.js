@@ -1,5 +1,6 @@
-/* The day section: all-day events, a timeline of the timed ones, and a line
- * on what is on now and what comes next.
+/* The day section: a heading with the day's name and number of events, the
+ * day strip, the all-day events as ribbons, and the hour timeline of the
+ * timed ones.
  *
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */
@@ -8,21 +9,20 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {formatDateWithCFormatString, formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {CalendarColors} from './calendars.js';
-import {colorsFor, FALLBACK_COLOR} from './colors.js';
+import {colorsFor, FALLBACK_COLOR, rgb, withAlpha} from './colors.js';
+import {DAY, MINUTE, MINUTES_IN_DAY, minutesInto, splitDay, startOfDay} from './days.js';
 import {DayStrip} from './strip.js';
-
-const MINUTE = 60 * 1000;
-const DAY = 24 * 60 * MINUTE;
 const HOUR_HEIGHT = 40;        // logical pixels per hour
 const MIN_BLOCK = 22;          // the shortest an event is drawn
 const GUTTER = 40;             // room for the hour labels
-const FOLDED = 24;            // height of a folded stretch of free time
+const FOLDED = 24;             // height of a folded stretch of free time
 
 // GNOME Shell's own translations, for the words it already has
 const shell = s => GLib.dgettext('gnome-shell', s);
@@ -93,8 +93,10 @@ function scaleFactor() {
     return St.ThemeContext.get_for_stage(global.stage).scale_factor;
 }
 
-export const DaySection = GObject.registerClass(
-class DaySection extends St.BoxLayout {
+// Emits `reloaded` after every redraw of the day, for the month grid
+export const DaySection = GObject.registerClass({
+    Signals: {'reloaded': {}},
+}, class DaySection extends St.BoxLayout {
     _init(extension, scrollView, settings) {
         super._init({
             style_class: 'events-button almanac',
@@ -124,14 +126,28 @@ class DaySection extends St.BoxLayout {
         this._colors = new CalendarColors();
 
         const header = new St.BoxLayout({style_class: 'almanac-header', x_expand: true});
-        this._title = new St.Label({style_class: 'events-title almanac-title', x_expand: true, x_align: Clutter.ActorAlign.START});
-        this._count = new St.Label({style_class: 'almanac-count', x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER});
+        this._title = new St.Label({
+            style_class: 'events-title almanac-title',
+            x_expand: true,
+            x_align: Clutter.ActorAlign.START,
+        });
+        this._count = new St.Label({
+            style_class: 'almanac-count',
+            x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
         header.add_child(this._title);
         header.add_child(this._count);
-        this._header = new St.Button({style_class: 'almanac-header-button', child: header, x_expand: true, can_focus: true});
+        this._header = new St.Button({
+            style_class: 'almanac-header-button',
+            child: header,
+            x_expand: true,
+            can_focus: true,
+        });
         this._header.connect('clicked', () => this._openCalendar(null));
         this.add_child(this._header);
 
+        this._blocks = new Map();   // event id -> its block in the timeline
         this._strip = new DayStrip();
         // A pill scrolls the timeline to its event; with no timeline, it
         // opens the event in GNOME Calendar
@@ -146,7 +162,6 @@ class DaySection extends St.BoxLayout {
                 this._openCalendar(event);
         });
         this.add_child(this._strip);
-        this._blocks = new Map();
 
         this._allDay = new St.BoxLayout({
             style_class: 'almanac-all-day',
@@ -200,7 +215,7 @@ class DaySection extends St.BoxLayout {
         this._reload();
     }
 
-    // While the menu is open, the now line and the status move every minute
+    // While the menu is open, the now line and the strip's mark move every minute
     setOpen(open) {
         this._open = open;
         if (this._tick) {
@@ -289,42 +304,34 @@ class DaySection extends St.BoxLayout {
             return;
 
         const events = this._source.getEvents(this._start, this._end);
-        const allDay = [];
-        const timed = [];
-        for (const event of events) {
-            const covers = event.date <= this._start && event.end >= this._end;
-            const midnights = isMidnight(event.date) && isMidnight(event.end) && event.end > event.date;
-            if (covers || midnights)
-                allDay.push(event);
-            else
-                timed.push(event);
-        }
-
+        const {allDay, timed} = splitDay(events, this._start, this._end);
         this._eventColors = colorsFor(events, this._byCalendar, this._colors);
         this._updateTitle(events.length);
         this._fillAllDay(allDay);
         this._fillTimeline(timed);
         this._updateStrip(timed);
         this._placeholder.visible = events.length === 0;
-        this.onReload?.();
+        this.emit('reloaded');
     }
 
+    // "Today", "Yesterday", "Tomorrow", or the weekday and date
     _updateTitle(count) {
         const now = new Date();
+        let title;
         if (this._isToday())
-            this._title.text = shell('Today');
+            title = shell('Today');
         else if (this._end <= now && now - this._end < DAY)
-            this._title.text = shell('Yesterday');
+            title = shell('Yesterday');
         else if (this._start > now && this._start - now <= DAY)
-            this._title.text = shell('Tomorrow');
-        else if (this._start.getFullYear() === now.getFullYear())
-            this._title.text = formatDateWithCFormatString(this._start,
-                shellC('calendar heading', '%B %-d'));
-        else
-            this._title.text = formatDateWithCFormatString(this._start,
-                shellC('calendar heading', '%B %-d %Y'));
-        this._title.text = `${formatDateWithCFormatString(this._start, '%A')}, ${this._title.text}`
-            .replace(/^(\S+), (Today|Yesterday|Tomorrow)$/, '$2');
+            title = shell('Tomorrow');
+        else {
+            const format = this._start.getFullYear() === now.getFullYear()
+                ? shellC('calendar heading', '%B %-d')
+                : shellC('calendar heading', '%B %-d %Y');
+            title = `${formatDateWithCFormatString(this._start, '%A')}, ${
+                formatDateWithCFormatString(this._start, format)}`;
+        }
+        this._title.text = title;
         this._count.text = count === 0 ? ''
             : this._n('%d event', '%d events', count).format(count);
     }
@@ -334,8 +341,7 @@ class DaySection extends St.BoxLayout {
      * point on its right end. */
     _fillAllDay(events) {
         this._allDay.destroy_all_children();
-        const sorted = events.slice().sort((a, b) => a.date - b.date || b.end - a.end);
-        for (const event of sorted) {
+        for (const event of events) {
             const fromBefore = event.date < this._start;
             const continues = event.end > this._end;
             const span = Math.round((startOfDay(event.end) - startOfDay(event.date)) / DAY);
@@ -362,11 +368,7 @@ class DaySection extends St.BoxLayout {
             const r = 4;
             const [red, green, blue] = rgb(color);
             cr.newPath();
-            if (fromBefore) {
-                cr.moveTo(0, 0);
-            } else {
-                cr.moveTo(r, 0);
-            }
+            cr.moveTo(fromBefore ? 0 : r, 0);
             if (continues) {
                 cr.lineTo(w - d, 0);
                 cr.lineTo(w, h / 2);
@@ -378,12 +380,11 @@ class DaySection extends St.BoxLayout {
             if (fromBefore) {
                 cr.lineTo(0, h);
                 cr.lineTo(d, h / 2);
-                cr.closePath();
             } else {
                 cr.arc(r, h - r, r, Math.PI / 2, Math.PI);
                 cr.arc(r, r, r, Math.PI, 3 * Math.PI / 2);
-                cr.closePath();
             }
+            cr.closePath();
             const lift = button.hover || button.has_key_focus() ? 0.1 : 0;
             cr.setSourceRGBA(red, green, blue, 0.32 + lift);
             cr.fillPreserve();
@@ -409,7 +410,7 @@ class DaySection extends St.BoxLayout {
         button.child.add_child(shape);
         button.child.add_child(line);
         button.accessible_name = event.summary;
-        button._text = line;
+        button._text = line;   // for the checks in tools/checks
         button.connect('clicked', () => this._openCalendar(event));
         return button;
     }
@@ -429,7 +430,7 @@ class DaySection extends St.BoxLayout {
         this._timeline.show();
 
         const dayStart = this._start.getTime();
-        const minutesOf = t => Math.max(0, Math.min(24 * 60, (t - dayStart) / MINUTE));
+        const minutesOf = t => minutesInto(dayStart, t);
         const now = Date.now();
         const today = this._isToday();
 
@@ -442,7 +443,7 @@ class DaySection extends St.BoxLayout {
             last = Math.max(last, minutesOf(now));
         }
         const top = Math.floor(first / 60) * 60;
-        const bottom = Math.min(24 * 60, Math.max(top + 120, Math.ceil(last / 60) * 60));
+        const bottom = Math.min(MINUTES_IN_DAY, Math.max(top + 120, Math.ceil(last / 60) * 60));
 
         const minBlock = MIN_BLOCK * 60 / HOUR_HEIGHT;
         const y = this._foldFreeTime(events.map(e => [minutesOf(e.date),
@@ -458,7 +459,7 @@ class DaySection extends St.BoxLayout {
             }
             for (let m = seg.from; m <= seg.to; m += 60) {
                 const hour = new Date(dayStart + m * MINUTE);
-                const text = m === 24 * 60 ? '24' : formatTime(hour, {timeOnly: true}).replace(/:00(?=\D|$)/, '');
+                const text = m === MINUTES_IN_DAY ? '24' : formatTime(hour, {timeOnly: true}).replace(/:00(?=\D|$)/, '');
                 this._add(label(text, 'almanac-hour'), {kind: 'hour', y0: y(m)});
                 this._add(new St.Widget({style_class: 'almanac-hour-line'}), {kind: 'line', y0: y(m)});
             }
@@ -499,7 +500,7 @@ class DaySection extends St.BoxLayout {
         for (const p of placed) {
             const {event} = p;
             const block = this._block(event, 'almanac-event');
-            const box = block._text;
+            const box = block.child;
             const tall = y(p.to) - y(p.from) >= 38;
             const time = formatTime(event.date, {timeOnly: true});
             if (tall) {
@@ -511,43 +512,25 @@ class DaySection extends St.BoxLayout {
                 line.add_child(label(time, 'almanac-time almanac-inline-time'));
                 box.add_child(line);
             }
-            if (today && event.end.getTime() <= now) {
-                block.add_style_class_name('almanac-past');
-                block.opacity = 150;   // St has no CSS opacity
-            }
-            if (today && event.date.getTime() <= now && now < event.end.getTime()) {
-                block.add_style_class_name('almanac-current');
-                const done = (now - event.date) / (event.end - event.date);
-                // The block fills from the left as the event runs, behind
-                // the text, so it shows at any height
-                // A track filling the block, holding the fill at its left
-                // edge (BinLayout centres a child it does not stretch)
-                const track = new St.Widget({
-                    layout_manager: new Clutter.FixedLayout(),
-                    x_expand: true,
-                    y_expand: true,
-                });
-                const fill = new St.Widget({style_class: 'almanac-progress'});
-                track.add_child(fill);
-                block.child.insert_child_below(track, null);
-                track.connect('notify::allocation', () => {
-                    const [w, h] = [Math.round(track.width * done), track.height];
-                    if (fill.width !== w || fill.height !== h) {
-                        fill.set_position(0, 0);
-                        fill.set_size(w, h);
-                    }
-                });
-            }
+            if (today && event.end.getTime() <= now)
+                block.opacity = 150;   // past: dimmed (St has no CSS opacity)
             this._add(block, {y0: y(p.from), y1: y(p.to), column: p.column, columns: p.columns});
             this._blocks.set(event.id, block);
         }
 
         if (today) {
-            const now_line = new St.BoxLayout({style_class: 'almanac-now'});
-            now_line.add_child(new St.Widget({style_class: 'almanac-now-dot', y_align: Clutter.ActorAlign.CENTER}));
-            now_line.add_child(new St.Widget({style_class: 'almanac-now-line', x_expand: true, y_align: Clutter.ActorAlign.CENTER}));
-            this._add(now_line, {kind: 'now', y0: y(minutesOf(now))});
-            this._nowLine = now_line;
+            const nowLine = new St.BoxLayout({style_class: 'almanac-now'});
+            nowLine.add_child(new St.Widget({
+                style_class: 'almanac-now-dot',
+                y_align: Clutter.ActorAlign.CENTER,
+            }));
+            nowLine.add_child(new St.Widget({
+                style_class: 'almanac-now-line',
+                x_expand: true,
+                y_align: Clutter.ActorAlign.CENTER,
+            }));
+            this._add(nowLine, {kind: 'now', y0: y(minutesOf(now))});
+            this._nowLine = nowLine;
         }
     }
 
@@ -608,7 +591,7 @@ class DaySection extends St.BoxLayout {
         }
         this._strip.show();
         const dayStart = this._start.getTime();
-        const minutesOf = t => Math.max(0, Math.min(24 * 60, (t - dayStart) / MINUTE));
+        const minutesOf = t => minutesInto(dayStart, t);
         const now = Date.now();
         const today = this._isToday();
         const pills = timed.map(event => ({
@@ -625,7 +608,7 @@ class DaySection extends St.BoxLayout {
             last = Math.max(last, minutesOf(now));
         }
         this._strip.setDay(pills, Math.floor(first / 60) * 60,
-            Math.min(24 * 60, Math.ceil(last / 60) * 60), today ? minutesOf(now) : null, dayStart);
+            Math.min(MINUTES_IN_DAY, Math.ceil(last / 60) * 60), today ? minutesOf(now) : null, dayStart);
     }
 
     _block(event, styleClass) {
@@ -635,20 +618,12 @@ class DaySection extends St.BoxLayout {
             style: `border-color: ${color}; background-color: ${withAlpha(color, 0.22)};`,
             can_focus: true,
             x_expand: true,
-            // The text, over a progress fill on the current event
-            child: new St.Widget({
-                layout_manager: new Clutter.BinLayout(),
+            child: new St.BoxLayout({
+                orientation: Clutter.Orientation.VERTICAL,
                 x_expand: true,
-                y_expand: true,
+                clip_to_allocation: true,
             }),
         });
-        block._text = new St.BoxLayout({
-            orientation: Clutter.Orientation.VERTICAL,
-            x_expand: true,
-            y_align: Clutter.ActorAlign.START,
-        });
-        block.child.add_child(block._text);
-        block.child.clip_to_allocation = true;
         block.accessible_name = event.summary;
         block.connect('clicked', () => this._openCalendar(event));
         return block;
@@ -704,31 +679,11 @@ class DaySection extends St.BoxLayout {
     }
 });
 
+// A label; titles end in an ellipsis when they do not fit, other text never
 function label(text, styleClass, ellipsize = false) {
     const l = new St.Label({text, style_class: styleClass});
-    if (ellipsize)
-        l.clutter_text.ellipsize = 3; // Pango.EllipsizeMode.END
-    else
-        l.clutter_text.ellipsize = 0;
+    l.clutter_text.ellipsize = ellipsize ? Pango.EllipsizeMode.END : Pango.EllipsizeMode.NONE;
     return l;
-}
-
-function isMidnight(date) {
-    return date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0;
-}
-
-function startOfDay(date) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function rgb(hex) {
-    const n = parseInt(hex.slice(1), 16);
-    return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
-
-function withAlpha(hex, alpha) {
-    const n = parseInt(hex.slice(1), 16);
-    return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
 // "50 min", "1 h 20 min", "3 h"

@@ -16,8 +16,7 @@ The day you pick in the menu's calendar is laid out by the hour:
   on an earlier day has a notch on its left end, one that goes on after
   this day a point on its right end, and it says which day of it this is
   ("day 2 of 3").
-- On today, a line marks the current time. The event that is on fills from
-  the left as it runs, and past events are dimmed.
+- On today, a line marks the current time, and past events are dimmed.
 - A strip under the heading shows the whole day at a glance: each event a
   pill in its calendar's colour, on a line from 08:00 to 18:00 (wider if the
   day is), with a mark at the current time. Click a pill to scroll the
