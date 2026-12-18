@@ -13,8 +13,9 @@ one and a detailed one. Both are on by default; either can be turned off
 The compact view, the day strip, shows the whole day at a glance under the
 heading: each event a pill in its colour, on a line from 08:00 to 18:00
 (wider if the day is), with a mark at the current time. All-day events are
-bars across the strip above the pills, with a square end where one goes on
-from the day before or into the next. Click a pill to scroll the timeline
+bars across the strip above the pills, shaped like the ribbons below: a
+notch on the left where one goes on from the day before, a point on the
+right where it goes on into the next. Click a pill to scroll the timeline
 to that event, or, with no timeline, to open it in GNOME Calendar.
 
 The detailed view lays the day out by the hour:

@@ -1,7 +1,8 @@
 /* The day strip: the whole day on one line, each timed event a pill in its
  * colour, and a mark at the current time. Overlapping events stack in thin
  * lanes. Above them, each all-day event is a bar across the whole strip,
- * with a square end where it goes on from the day before or into the next.
+ * shaped like the ribbons: a notch on the left where it goes on from the
+ * day before, a point on the right where it goes on into the next.
  * A click on a pill or a bar emits event-activated with that event's id.
  *
  * Copyright 2026 David
@@ -112,8 +113,7 @@ export const DayStrip = GObject.registerClass({
             const [x0, x1] = [this._x(this._from, width), this._x(this._to, width)];
             const [r, g, b] = rgb(bar.color);
             cr.setSourceRGBA(r, g, b, 1);
-            roundedRect(cr, x0, y, x1 - x0, PILL, PILL / 2,
-                !bar.fromBefore, !bar.continues);
+            barPath(cr, x0, y, x1 - x0, PILL, bar.fromBefore, bar.continues);
             cr.fill();
             bar.box = [x0, y, x1, y + PILL];
         });
@@ -206,23 +206,35 @@ export const DayStrip = GObject.registerClass({
     }
 });
 
-// A rectangle with round ends, or square ones where left or right is false
-function roundedRect(cr, x, y, w, h, r, left = true, right = true) {
+function roundedRect(cr, x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);
     cr.newSubPath();
-    if (right) {
-        cr.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
-        cr.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    cr.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
+    cr.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    cr.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+    cr.arc(x + r, y + r, r, Math.PI, 3 * Math.PI / 2);
+    cr.closePath();
+}
+
+// An all-day bar: round ends, a notch on the left for an event that began
+// before this day, a point on the right for one that goes on after it
+function barPath(cr, x, y, w, h, fromBefore, continues) {
+    const r = h / 2;
+    const d = h / 2;   // depth of the notch and the point
+    cr.newSubPath();
+    cr.moveTo(fromBefore ? x : x + r, y);
+    if (continues) {
+        cr.lineTo(x + w - d, y);
+        cr.lineTo(x + w, y + h / 2);
+        cr.lineTo(x + w - d, y + h);
     } else {
-        cr.moveTo(x + w, y);
-        cr.lineTo(x + w, y + h);
+        cr.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
     }
-    if (left) {
-        cr.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
-        cr.arc(x + r, y + r, r, Math.PI, 3 * Math.PI / 2);
-    } else {
+    if (fromBefore) {
         cr.lineTo(x, y + h);
-        cr.lineTo(x, y);
+        cr.lineTo(x + d, y + h / 2);
+    } else {
+        cr.arc(x + r, y + r, r, Math.PI / 2, 3 * Math.PI / 2);
     }
     cr.closePath();
 }
