@@ -106,9 +106,11 @@ class DaySection extends St.BoxLayout {
         this._scrollView = scrollView;
         this._settings = settings;
         this._byCalendar = settings.get_string('color-by') === 'calendar';
-        this._settingsId = settings.connect('changed::color-by', () => {
-            this._byCalendar = settings.get_string('color-by') === 'calendar';
-            this._reload();
+        this._settingsId = settings.connect('changed', (_settings, key) => {
+            if (key === 'color-by')
+                this._byCalendar = settings.get_string('color-by') === 'calendar';
+            if (['color-by', 'show-strip', 'show-timeline'].includes(key))
+                this._reload();
         });
         this._nowLine = null;
         this._scrollLater = 0;
@@ -131,10 +133,17 @@ class DaySection extends St.BoxLayout {
         this.add_child(this._header);
 
         this._strip = new DayStrip();
+        // A pill scrolls the timeline to its event; with no timeline, it
+        // opens the event in GNOME Calendar
         this._strip.connect('event-activated', (_strip, id) => {
             const block = this._blocks.get(id);
-            if (block)
+            if (block) {
                 this._scrollTo(block, true);
+                return;
+            }
+            const event = this._source?.getEvents(this._start, this._end).find(e => e.id === id);
+            if (event)
+                this._openCalendar(event);
         });
         this.add_child(this._strip);
         this._blocks = new Map();
@@ -252,8 +261,22 @@ class DaySection extends St.BoxLayout {
         }
     }
 
+    /* GNOME hides its list when no calendar is set up; Almanac says
+     * "No Events" instead, so the menu looks the same either way. */
     _sync() {
-        this.visible = Boolean(this._source?.hasCalendars);
+        this.visible = Boolean(this._source);
+    }
+
+    /* The theme's text colour tells a light menu (Ubuntu's Yaru, GNOME's
+     * light style) from a dark one; the greys in stylesheet.css follow. */
+    vfunc_style_changed() {
+        super.vfunc_style_changed();
+        const fg = this.get_theme_node().get_foreground_color();
+        const light = (0.299 * fg.red + 0.587 * fg.green + 0.114 * fg.blue) < 128;
+        if (light)
+            this.add_style_class_name('almanac-light');
+        else
+            this.remove_style_class_name('almanac-light');
     }
 
     _isToday() {
@@ -399,7 +422,7 @@ class DaySection extends St.BoxLayout {
         this._timeline.destroy_all_children();
         this._nowLine = null;
         this._blocks = new Map();
-        if (events.length === 0) {
+        if (events.length === 0 || !this._settings.get_boolean('show-timeline')) {
             this._timeline.hide();
             return;
         }
@@ -497,16 +520,22 @@ class DaySection extends St.BoxLayout {
                 const done = (now - event.date) / (event.end - event.date);
                 // The block fills from the left as the event runs, behind
                 // the text, so it shows at any height
-                const fill = new St.Widget({
-                    style_class: 'almanac-progress',
-                    x_align: Clutter.ActorAlign.START,
+                // A track filling the block, holding the fill at its left
+                // edge (BinLayout centres a child it does not stretch)
+                const track = new St.Widget({
+                    layout_manager: new Clutter.FixedLayout(),
+                    x_expand: true,
                     y_expand: true,
                 });
-                block.child.insert_child_below(fill, null);
-                block.child.connect('notify::allocation', () => {
-                    const [w, h] = [Math.round(block.child.width * done), block.child.height];
-                    if (fill.width !== w || fill.height !== h)
+                const fill = new St.Widget({style_class: 'almanac-progress'});
+                track.add_child(fill);
+                block.child.insert_child_below(track, null);
+                track.connect('notify::allocation', () => {
+                    const [w, h] = [Math.round(track.width * done), track.height];
+                    if (fill.width !== w || fill.height !== h) {
+                        fill.set_position(0, 0);
                         fill.set_size(w, h);
+                    }
                 });
             }
             this._add(block, {y0: y(p.from), y1: y(p.to), column: p.column, columns: p.columns});
@@ -573,7 +602,7 @@ class DaySection extends St.BoxLayout {
     /* The strip runs over the working day, 08 to 18, widened to take in
      * every timed event and, on today, the current time. */
     _updateStrip(timed) {
-        if (timed.length === 0) {
+        if (timed.length === 0 || !this._settings.get_boolean('show-strip')) {
             this._strip.hide();
             return;
         }

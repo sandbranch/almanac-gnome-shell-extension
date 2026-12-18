@@ -15,6 +15,9 @@
 #                                the system zone's file replaced by this one,
 #                                since Evolution Data Server reads the zone
 #                                from /etc/localtime, and GJS from TZ
+#   ALMANAC_MODE=ubuntu          GNOME Shell's session mode: ubuntu is Ubuntu's
+#                                own (light Yaru theme, dock and the other
+#                                Ubuntu extensions)
 #   ALMANAC_MONITOR=1920x1080    the virtual monitor's size (default 1280x800)
 #
 # SCRIPT can use:
@@ -114,7 +117,7 @@ dbus-run-session -- bash -c '
     gsettings set org.gnome.shell enabled-extensions "[$ENABLED]"
     gsettings set org.gnome.shell welcome-dialog-last-shown-version "999"
 
-    gnome-shell --headless --virtual-monitor ${ALMANAC_MONITOR:-1280x800} --wayland --no-x11 \
+    gnome-shell ${ALMANAC_MODE:+--mode=$ALMANAC_MODE} --headless --virtual-monitor ${ALMANAC_MONITOR:-1280x800} --wayland --no-x11 \
         --wayland-display almanac-test > "$SANDBOX/shell.log" 2>&1 &
     shell=$!
     trap "kill $shell 2>/dev/null; wait $shell 2>/dev/null || true" EXIT

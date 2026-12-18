@@ -37,6 +37,7 @@ check:
 	ALMANAC_ICS=$(ICS) OUT=$${OUT:-/tmp} tools/try-shell tools/checks/day.sh
 	ALMANAC_ICS=$(ICS) OUT=$${OUT:-/tmp} tools/try-shell tools/checks/days.sh
 	ALMANAC_ICS=$(ICS) ALMANAC_STUB_CALENDAR=1 tools/try-shell tools/checks/click.sh
+	ALMANAC_ICS=$(ICS) ALMANAC_STUB_CALENDAR=1 tools/try-shell tools/checks/toggles.sh
 
 clean:
 	rm -rf $(BUILD)

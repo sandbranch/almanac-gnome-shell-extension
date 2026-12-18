@@ -10,6 +10,16 @@
       <summary>What gives an event its colour</summary>
       <description>"event": each event its own colour from a palette, kept from day to day. "calendar": the colour of the calendar it is in, as GNOME Calendar shows it.</description>
     </key>
+    <key name="show-strip" type="b">
+      <default>true</default>
+      <summary>Show the day strip</summary>
+      <description>The whole day on one line, each event a pill, with a mark at the current time.</description>
+    </key>
+    <key name="show-timeline" type="b">
+      <default>true</default>
+      <summary>Show the hour timeline</summary>
+      <description>The day's events laid out by the hour. The preferences keep at least one of the strip and the timeline on.</description>
+    </key>
     <key name="month-marks" type="b">
       <default>true</default>
       <summary>Marks in the month grid</summary>

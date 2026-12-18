@@ -1,4 +1,5 @@
-/* Almanac's preferences: one choice, what colours the events.
+/* Almanac's preferences: what shows of the day, what colours the events,
+ * and the month grid's marks.
  *
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */
@@ -15,6 +16,30 @@ export default class AlmanacPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         const page = new Adw.PreferencesPage();
+        // The day: at least one of the strip and the timeline stays on, so
+        // the switch of the last one on is greyed out
+        const day = new Adw.PreferencesGroup({title: _('The day')});
+        const strip = new Adw.SwitchRow({
+            title: _('Day strip'),
+            subtitle: _('The whole day on one line, each event a pill'),
+        });
+        const timeline = new Adw.SwitchRow({
+            title: _('Hour timeline'),
+            subtitle: _('The events laid out by the hour'),
+        });
+        settings.bind('show-strip', strip, 'active', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('show-timeline', timeline, 'active', Gio.SettingsBindFlags.DEFAULT);
+        const syncDay = () => {
+            strip.sensitive = !strip.active || timeline.active;
+            timeline.sensitive = !timeline.active || strip.active;
+        };
+        const stripId = strip.connect('notify::active', syncDay);
+        const timelineId = timeline.connect('notify::active', syncDay);
+        syncDay();
+        day.add(strip);
+        day.add(timeline);
+        page.add(day);
+
         const group = new Adw.PreferencesGroup({title: _('Colours')});
         const row = new Adw.ComboRow({
             title: _('Colour events by'),
@@ -32,6 +57,8 @@ export default class AlmanacPreferences extends ExtensionPreferences {
         window.connect('close-request', () => {
             settings.disconnect(settingsId);
             row.disconnect(rowId);
+            strip.disconnect(stripId);
+            timeline.disconnect(timelineId);
             return false;
         });
         group.add(row);

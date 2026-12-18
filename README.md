@@ -33,6 +33,8 @@ An event over several days runs on from day to day as one bar.
 
 ## Preferences
 
+- **Day strip** and **Hour timeline:** turn either off. One of them always
+  stays on.
 - **Colour events by:** each event its own colour (the default), or the
   colour of its calendar.
 - **Month grid: show each day's events:** the dashes and bars, or GNOME's
@@ -66,7 +68,8 @@ code once per session.
   with GNOME Calendar 50.0).
 - If your default calendar app is not GNOME Calendar, a click opens that app
   the way GNOME's own list does, not at the event.
-- The colours are tuned for GNOME's dark shell theme.
+- If no calendar is set up yet, Almanac says "No Events", where GNOME's own
+  list disappears.
 
 ## Development
 
