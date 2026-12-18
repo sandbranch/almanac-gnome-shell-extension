@@ -1,7 +1,7 @@
 /* GNOME's clock menu with Almanac in it, drawn in the browser: the month
  * grid with its marks, and the day section with the strip, the ribbons and
  * the timeline. A port of extension/timeline.js, strip.js and marks.js;
- * the colours and the all-day rule are the extension's own code, in lib/.
+ * the colors and the all-day rule are the extension's own code, in lib/.
  *
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */

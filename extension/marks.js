@@ -38,7 +38,7 @@ class MonthMarks extends Clutter.Effect {
         this._for = null;    // the calendar's button list they were made for
     }
 
-    // Events, settings or colours changed: work the days out again
+    // Events, settings or colors changed: work the days out again
     invalidate() {
         this._days = null;
         this.queue_repaint();

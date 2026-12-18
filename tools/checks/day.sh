@@ -30,8 +30,8 @@ shell_eval "const t = $menu._eventsItem.get_parent().get_children().find(c => c.
 sleep 1
 shell_eval "JSON.stringify({scrolledTo: $menu._displaysSection.vadjustment.value})"
 shell_shot "$OUT/strip-click.png"
-# Colours: by event, every event on the day its own; by calendar, all the
-# test calendar's one colour
+# Colors: by event, every event on the day its own; by calendar, all the
+# test calendar's one color
 colors() {
     shell_eval "const t = $menu._eventsItem.get_parent().get_children().find(c => c.has_style_class_name?.('almanac')); const c = [...t._eventColors.values()]; JSON.stringify({$1: {events: c.length, distinct: new Set(c).size}})"
 }

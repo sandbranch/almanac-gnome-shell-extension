@@ -1,8 +1,8 @@
-/* The colours of the user's calendars, as GNOME Calendar shows them.
+/* The colors of the user's calendars, as GNOME Calendar shows them.
  *
  * Evolution Data Server keeps every calendar as a "source" whose settings are
- * a key file; a calendar's colour is Color= in its [Calendar] group. The
- * source registry is on the session bus, so the colours are read there,
+ * a key file; a calendar's color is Color= in its [Calendar] group. The
+ * source registry is on the session bus, so the colors are read there,
  * without the EDataServer introspection data (which GNOME does not install).
  *
  * Copyright 2026 David
@@ -21,7 +21,7 @@ export class CalendarColors {
         this._cancellable = new Gio.Cancellable();
     }
 
-    /* Reads the colours again. True if any changed. Calendars come and go
+    /* Reads the colors again. True if any changed. Calendars come and go
      * rarely, so this runs when the clock menu opens, not on a signal. */
     async refresh() {
         let reply;
@@ -31,7 +31,7 @@ export class CalendarColors {
                 null, null, Gio.DBusCallFlags.NO_AUTO_START, -1, this._cancellable);
         } catch (e) {
             if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                console.debug(`Almanac: no calendar colours: ${e.message}`);
+                console.debug(`Almanac: no calendar colors: ${e.message}`);
             return false;
         }
         const colors = new Map();
@@ -50,7 +50,7 @@ export class CalendarColors {
         return changed;
     }
 
-    // The colour of the calendar an event comes from, or null
+    // The color of the calendar an event comes from, or null
     forEvent(event) {
         return this._colors.get(event.id.split('\n')[0]) ?? null;
     }

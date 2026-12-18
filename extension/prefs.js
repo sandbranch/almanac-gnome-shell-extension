@@ -1,4 +1,4 @@
-/* Almanac's preferences: what shows of the day, what colours the events,
+/* Almanac's preferences: what shows of the day, what colors the events,
  * and the month grid's marks.
  *
  * Copyright 2026 David
@@ -35,10 +35,10 @@ export default class AlmanacPreferences extends ExtensionPreferences {
         day.add(timeline);
         page.add(day);
 
-        const group = new Adw.PreferencesGroup({title: _('Colours')});
+        const group = new Adw.PreferencesGroup({title: _('Colors')});
         const row = new Adw.ComboRow({
-            title: _('Colour events by'),
-            subtitle: _('Each event its own colour, or the colour of its calendar'),
+            title: _('Color events by'),
+            subtitle: _('Each event its own color, or the color of its calendar'),
             model: Gtk.StringList.new([_('Event'), _('Calendar')]),
         });
         row.selected = Math.max(0, CHOICES.indexOf(settings.get_string('color-by')));

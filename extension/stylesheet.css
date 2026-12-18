@@ -1,6 +1,6 @@
 /* Almanac. Sizes follow GNOME's own events section. The greys are white
  * on the dark shell and black under .almanac-light (set from the theme's
- * text colour), the end of this file. */
+ * text color), the end of this file. */
 
 .almanac {
     padding: 8px 12px 10px;
@@ -97,7 +97,7 @@
 }
 
 /* A light menu: the same greys in black, and titles in full black (the
- * theme's button colour would grey them) */
+ * theme's button color would grey them) */
 .almanac-light .almanac-summary { color: rgba(0, 0, 0, 0.87); }
 .almanac-light .almanac-count { color: rgba(0, 0, 0, 0.55); }
 .almanac-light .almanac-time { color: rgba(0, 0, 0, 0.65); }

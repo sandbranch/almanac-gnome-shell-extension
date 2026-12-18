@@ -189,7 +189,7 @@ export const DaySection = GObject.registerClass({
         this.connect('destroy', () => this._onDestroy());
     }
 
-    // For the month grid's marks: the same colour rule as the timeline
+    // For the month grid's marks: the same color rule as the timeline
     get byCalendar() {
         return this._byCalendar;
     }
@@ -286,7 +286,7 @@ export const DaySection = GObject.registerClass({
             (this._settings.get_boolean('show-strip') || this._settings.get_boolean('show-timeline'));
     }
 
-    /* The theme's text colour tells a light menu (Ubuntu's Yaru, GNOME's
+    /* The theme's text color tells a light menu (Ubuntu's Yaru, GNOME's
      * light style) from a dark one; the greys in stylesheet.css follow. */
     vfunc_style_changed() {
         super.vfunc_style_changed();

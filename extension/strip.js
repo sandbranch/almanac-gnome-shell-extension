@@ -1,5 +1,5 @@
 /* The day strip: the whole day on one line, each timed event a pill in its
- * colour, and a mark at the current time. Overlapping events stack in thin
+ * color, and a mark at the current time. Overlapping events stack in thin
  * lanes. Above them, each all-day event is a bar across the whole strip,
  * shaped like the ribbons: a notch on the left where it goes on from the
  * day before, a point on the right where it goes on into the next.

@@ -1,13 +1,13 @@
-/* Which colour each event gets.
+/* Which color each event gets.
  *
- * By event (the default): a colour from GNOME's palette, picked from the
- * event's id, so an event keeps its colour from day to day and every
+ * By event (the default): a color from GNOME's palette, picked from the
+ * event's id, so an event keeps its color from day to day and every
  * occurrence of a repeating meeting shares one. On one day, two events get
- * the same colour only when there are more events than colours (or when
- * events over several days, which never change colour, share one). Red is
- * left out: it is the colour of the now line.
+ * the same color only when there are more events than colors (or when
+ * events over several days, which never change color, share one). Red is
+ * left out: it is the color of the now line.
  *
- * By calendar: the calendar's own colour, as GNOME Calendar shows it.
+ * By calendar: the calendar's own color, as GNOME Calendar shows it.
  *
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */
@@ -32,9 +32,9 @@ export function colorsFor(events, byCalendar, calendarColors) {
         return colors;
     }
 
-    const used = new Map();   // colour -> times used today
-    // Events over more than a day always take their own colour, so their
-    // bar in the month grid keeps one colour from day to day
+    const used = new Map();   // color -> times used today
+    // Events over more than a day always take their own color, so their
+    // bar in the month grid keeps one color from day to day
     const long = events.filter(e => e.end - e.date > DAY);
     for (const event of long) {
         const color = PALETTE[hash(seriesId(event.id)) % PALETTE.length];
@@ -42,7 +42,7 @@ export function colorsFor(events, byCalendar, calendarColors) {
         colors.set(event.id, color);
     }
 
-    // The rest, longest first, so the events that show most get a colour
+    // The rest, longest first, so the events that show most get a color
     // of their own
     const order = events.filter(e => e.end - e.date <= DAY)
         .sort((a, b) => (b.end - b.date) - (a.end - a.date) || a.date - b.date);
