@@ -138,6 +138,8 @@
     --m-time: rgba(255,255,255,0.7); --m-hour: rgba(255,255,255,0.5); --m-summary: #fff;
     --m-today: #e95420;
     position: relative; margin-top: 8px;
+    display: flex; flex-direction: column;
+    max-height: max(600px, calc(100vh - 56px));
     background: var(--m-bg); color: var(--m-fg); border-radius: 14px; padding: 14px 12px 12px;
     font: 14.5px/1.35 'Cantarell', 'Noto Sans', sans-serif; text-align: left;
     box-shadow: 0 0 0 1px rgba(0,0,0,0.3), 0 10px 32px rgba(0,0,0,0.5);
@@ -154,6 +156,10 @@
     background: var(--m-bg); transform: rotate(45deg); border-radius: 3px;
   }
   #menu button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  .menu-displays {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; scrollbar-color: var(--m-faint) transparent;
+  }
   .menu-date { padding: 0 10px 10px; }
   .menu-weekday { font-weight: 700; color: var(--m-dim); }
   .menu-fulldate { font-size: 1.4em; font-weight: 700; color: var(--m-dim); }

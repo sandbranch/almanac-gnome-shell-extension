@@ -133,7 +133,11 @@ export class ClockMenu {
 
         const clocks = el('div', 'menu-extra', 'Add World Clocks\u2026');
         const weather = el('div', 'menu-extra', 'Select Weather Location\u2026');
-        r.append(this.head, nav, this.grid, this.section, clocks, weather);
+        // Like GNOME's, the part under the calendar scrolls when the menu
+        // would not fit the screen
+        this.displays = el('div', 'menu-displays');
+        this.displays.append(this.section, clocks, weather);
+        r.append(this.head, nav, this.grid, this.displays);
     }
 
     _moveMonth(by) {
@@ -157,6 +161,26 @@ export class ClockMenu {
             ? monthName(this.month) : `${monthName(this.month)} ${this.month.getFullYear()}`;
         this._renderGrid(today);
         this._renderDay();
+        // On opening a day, the current time goes to the middle of what
+        // shows, as Almanac does when the menu opens (not on the
+        // minute's redraw, which would undo the visitor's scrolling)
+        if (this._shown !== this.selected.getTime()) {
+            this._shown = this.selected.getTime();
+            if (this.nowLine)
+                this._scrollTo(this.nowLine, false);
+            else
+                this.displays.scrollTop = 0;
+        }
+    }
+
+    // Puts a node in the middle of the scrolling part
+    _scrollTo(node, animate) {
+        const view = this.displays;
+        const y = node.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop;
+        view.scrollTo({
+            top: Math.max(0, y + node.offsetHeight / 2 - view.clientHeight / 2),
+            behavior: animate ? 'smooth' : 'instant',
+        });
     }
 
     // ---- The month grid (marks.js) ----
@@ -590,7 +614,7 @@ export class ClockMenu {
         const block = this.blocks.get(best.event.id);
         if (block) {
             block.focus({preventScroll: true});
-            block.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+            this._scrollTo(block, true);
         } else {
             this.onActivate(best.event, 'open');
         }
