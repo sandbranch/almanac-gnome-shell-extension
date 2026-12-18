@@ -309,7 +309,7 @@ export const DaySection = GObject.registerClass({
         this._updateTitle(events.length);
         this._fillAllDay(allDay);
         this._fillTimeline(timed);
-        this._updateStrip(timed);
+        this._updateStrip(timed, allDay);
         this._placeholder.visible = events.length === 0;
         this.emit('reloaded');
     }
@@ -349,7 +349,8 @@ export const DaySection = GObject.registerClass({
             const note = span > 1 ? this._('day %d of %d').format(day, span) : null;
             this._allDay.add_child(this._ribbon(event, fromBefore, continues, note));
         }
-        this._allDay.visible = events.length > 0;
+        // The ribbons go with the timeline; the strip draws its own bars
+        this._allDay.visible = events.length > 0 && this._settings.get_boolean('show-timeline');
     }
 
     _ribbon(event, fromBefore, continues, note) {
@@ -583,9 +584,10 @@ export const DaySection = GObject.registerClass({
     }
 
     /* The strip runs over the working day, 08 to 18, widened to take in
-     * every timed event and, on today, the current time. */
-    _updateStrip(timed) {
-        if (timed.length === 0 || !this._settings.get_boolean('show-strip')) {
+     * every timed event and, on today, the current time. All-day events are
+     * bars above it. */
+    _updateStrip(timed, allDay) {
+        if (timed.length + allDay.length === 0 || !this._settings.get_boolean('show-strip')) {
             this._strip.hide();
             return;
         }
@@ -607,7 +609,13 @@ export const DaySection = GObject.registerClass({
             first = Math.min(first, minutesOf(now));
             last = Math.max(last, minutesOf(now));
         }
-        this._strip.setDay(pills, Math.floor(first / 60) * 60,
+        const bars = allDay.map(event => ({
+            event,
+            color: this._colorOf(event),
+            fromBefore: event.date < this._start,
+            continues: event.end > this._end,
+        }));
+        this._strip.setDay(pills, bars, Math.floor(first / 60) * 60,
             Math.min(MINUTES_IN_DAY, Math.ceil(last / 60) * 60), today ? minutesOf(now) : null, dayStart);
     }
 

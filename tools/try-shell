@@ -59,6 +59,8 @@ trap cleanup EXIT
 trap "exit 1" INT TERM
 
 mkdir -p "$sandbox"/{config,cache,data/gnome-shell/extensions}
+# The schema is compiled here, never committed (make pack deletes it)
+glib-compile-schemas "$root/extension/schemas"
 extensions=$sandbox/data/gnome-shell/extensions
 ln -s "$root/extension" "$extensions/$uuid"
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write a test calendar (.ics) for today, for tools/try-shell's ALMANAC_ICS.
 
-    tools/make-test-calendar OUT.ics [--empty-today] [--no-now]
+    tools/make-test-calendar OUT.ics [--empty-today] [--no-now] [--busy]
 
 Times are written in UTC, worked out from local time, as calendars from a
 server carry them (floating times are read differently by GNOME Shell and
@@ -11,6 +11,9 @@ daily stand-up (recurring, so the calendar server sends it as an occurrence),
 two meetings that overlap, lunch, and one event that is on right now. Tomorrow
 holds one more, for the day after. --no-now leaves out the event made around
 the current time (for screenshots taken mid-morning, where the others are on).
+--busy adds days of every shape for the month grid's marks: 2 to 6 days
+ahead hold 1, 3, 5 and 9 meetings and one all-day event with 4 meetings;
+8 to 10 days ahead a three-day event, with 6 meetings on its middle day.
 """
 import datetime as dt
 import sys
@@ -56,6 +59,20 @@ if not empty:
     if "--no-now" not in sys.argv:
         timed("almanac-now", "Writing session", now - dt.timedelta(minutes=40), now + dt.timedelta(minutes=50))
 timed("almanac-tomorrow", "Dentist", at(14, date=today + day), at(14, 45, date=today + day))
+
+if "--busy" in sys.argv:
+    def meetings(offset, count, prefix):
+        date = today + offset * day
+        for i in range(count):
+            timed(f"almanac-{prefix}-{i}", f"{prefix} {i + 1}", at(8 + i, date=date), at(8 + i, 45, date=date))
+    meetings(2, 1, "one")
+    meetings(3, 3, "three")
+    meetings(4, 5, "five")
+    meetings(5, 9, "nine")
+    all_day("almanac-busy-allday", "Workshop", today + 6 * day)
+    meetings(6, 4, "workshop")
+    all_day("almanac-busy-trip", "Trip", today + 8 * day, 3)
+    meetings(9, 6, "trip")
 
 with open(out, "w") as f:
     f.write("BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//sandbranch//Almanac tests//EN\n")

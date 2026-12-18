@@ -21,11 +21,11 @@ export default class AlmanacPreferences extends ExtensionPreferences {
         const day = new Adw.PreferencesGroup({title: _('The day')});
         const strip = new Adw.SwitchRow({
             title: _('Day strip'),
-            subtitle: _('The whole day on one line, each event a pill'),
+            subtitle: _('Compact: the whole day on one line, each event a pill'),
         });
         const timeline = new Adw.SwitchRow({
             title: _('Hour timeline'),
-            subtitle: _('The events laid out by the hour'),
+            subtitle: _('Detailed: the events laid out by the hour'),
         });
         settings.bind('show-strip', strip, 'active', Gio.SettingsBindFlags.DEFAULT);
         settings.bind('show-timeline', timeline, 'active', Gio.SettingsBindFlags.DEFAULT);
@@ -67,7 +67,7 @@ export default class AlmanacPreferences extends ExtensionPreferences {
         const grid = new Adw.PreferencesGroup({title: _('Month grid')});
         const marks = new Adw.SwitchRow({
             title: _('Show each day\'s events'),
-            subtitle: _('A dash per event and a line per all-day event, instead of one dot'),
+            subtitle: _('A line per all-day event and a dash per meeting, instead of one dot'),
         });
         settings.bind('month-marks', marks, 'active', Gio.SettingsBindFlags.DEFAULT);
         grid.add(marks);

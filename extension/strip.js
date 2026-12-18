@@ -1,6 +1,8 @@
 /* The day strip: the whole day on one line, each timed event a pill in its
  * colour, and a mark at the current time. Overlapping events stack in thin
- * lanes. A click on a pill emits event-activated with that event's id.
+ * lanes. Above them, each all-day event is a bar across the whole strip,
+ * with a square end where it goes on from the day before or into the next.
+ * A click on a pill or a bar emits event-activated with that event's id.
  *
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */
@@ -18,6 +20,8 @@ import {MINUTE, MINUTES_IN_DAY} from './days.js';
 const PILL = 8;        // height of a lane
 const LANE_GAP = 2;
 const MAX_LANES = 3;
+const MAX_ALL_DAY = 3;   // all-day bars above the lanes
+const ALL_DAY_GAP = 4;   // from the last bar to the first lane
 const LABEL_GAP = 3;
 const NOW_COLOR = [1, 0.48, 0.39];   // the timeline's now line, #ff7b63
 
@@ -31,6 +35,7 @@ export const DayStrip = GObject.registerClass({
             reactive: true,
         });
         this._pills = [];
+        this._bars = [];
         this._from = 0;
         this._to = 0;
         this._now = null;
@@ -40,8 +45,10 @@ export const DayStrip = GObject.registerClass({
     }
 
     /* events: [{event, from, to, color, past}], minutes since midnight;
+     * allDay: [{event, color, fromBefore, continues}];
      * from/to: the span to show; now: minutes, or null on other days */
-    setDay(events, from, to, now, dayStart) {
+    setDay(events, allDay, from, to, now, dayStart) {
+        this._bars = allDay.slice(0, MAX_ALL_DAY);
         this._from = from;
         this._to = to;
         this._now = now;
@@ -73,11 +80,17 @@ export const DayStrip = GObject.registerClass({
         return this._lanes * PILL + (this._lanes - 1) * LANE_GAP;
     }
 
+    // Height of the all-day bars and the gap under them, or 0 with none
+    _barsHeight() {
+        const n = this._bars.length;
+        return n === 0 ? 0 : n * PILL + (n - 1) * LANE_GAP + ALL_DAY_GAP;
+    }
+
     vfunc_get_preferred_height(_forWidth) {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const font = this.get_theme_node().get_font();
         const labelHeight = Math.ceil(font.get_size() / 1024 * 0.7 * 1.6);
-        const h = Math.ceil((this._lanesHeight() + LABEL_GAP + labelHeight + 6) * scale);
+        const h = Math.ceil((this._barsHeight() + this._lanesHeight() + LABEL_GAP + labelHeight + 6) * scale);
         return [h, h];
     }
 
@@ -93,7 +106,18 @@ export const DayStrip = GObject.registerClass({
         const node = this.get_theme_node();
         const fg = node.get_foreground_color();
         const ink = (alpha) => cr.setSourceRGBA(fg.red / 255, fg.green / 255, fg.blue / 255, alpha);
-        const top = 3;
+        // All-day bars across the strip, then the lanes under them
+        this._bars.forEach((bar, i) => {
+            const y = 3 + i * (PILL + LANE_GAP);
+            const [x0, x1] = [this._x(this._from, width), this._x(this._to, width)];
+            const [r, g, b] = rgb(bar.color);
+            cr.setSourceRGBA(r, g, b, 1);
+            roundedRect(cr, x0, y, x1 - x0, PILL, PILL / 2,
+                !bar.fromBefore, !bar.continues);
+            cr.fill();
+            bar.box = [x0, y, x1, y + PILL];
+        });
+        const top = 3 + this._barsHeight();
         const lanes = this._lanesHeight();
         const mid = top + lanes / 2;
 
@@ -160,10 +184,10 @@ export const DayStrip = GObject.registerClass({
         const [ok, x, y] = this.transform_stage_point(stageX, stageY);
         if (!ok)
             return Clutter.EVENT_PROPAGATE;
-        // The nearest pill in the clicked lane, within a few pixels
+        // The nearest pill or bar, within a few pixels
         let best = null;
         let bestDistance = 6;
-        for (const p of this._pills) {
+        for (const p of [...this._pills, ...this._bars]) {
             if (!p.box)
                 continue;
             const [x0, y0, x1, y1] = p.box;
@@ -182,12 +206,23 @@ export const DayStrip = GObject.registerClass({
     }
 });
 
-function roundedRect(cr, x, y, w, h, r) {
+// A rectangle with round ends, or square ones where left or right is false
+function roundedRect(cr, x, y, w, h, r, left = true, right = true) {
     r = Math.min(r, w / 2, h / 2);
     cr.newSubPath();
-    cr.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
-    cr.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
-    cr.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
-    cr.arc(x + r, y + r, r, Math.PI, 3 * Math.PI / 2);
+    if (right) {
+        cr.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
+        cr.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    } else {
+        cr.moveTo(x + w, y);
+        cr.lineTo(x + w, y + h);
+    }
+    if (left) {
+        cr.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+        cr.arc(x + r, y + r, r, Math.PI, 3 * Math.PI / 2);
+    } else {
+        cr.lineTo(x, y + h);
+        cr.lineTo(x, y);
+    }
     cr.closePath();
 }

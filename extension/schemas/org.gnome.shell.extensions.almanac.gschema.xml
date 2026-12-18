@@ -13,17 +13,17 @@
     <key name="show-strip" type="b">
       <default>true</default>
       <summary>Show the day strip</summary>
-      <description>The whole day on one line, each event a pill, with a mark at the current time.</description>
+      <description>The compact view: the whole day on one line, each event a pill, all-day events as bars above them, with a mark at the current time.</description>
     </key>
     <key name="show-timeline" type="b">
       <default>true</default>
       <summary>Show the hour timeline</summary>
-      <description>The day's events laid out by the hour. The preferences keep at least one of the strip and the timeline on.</description>
+      <description>The detailed view: all-day events as ribbons, then the day's events laid out by the hour. The preferences keep at least one of the strip and the timeline on.</description>
     </key>
     <key name="month-marks" type="b">
       <default>true</default>
       <summary>Marks in the month grid</summary>
-      <description>Under each day in the clock menu's month grid, a short dash per event and a line per all-day event, in place of GNOME's single dot.</description>
+      <description>Under each day in the clock menu's month grid, a line per all-day event and a dash per meeting, one under the other, in place of GNOME's single dot.</description>
     </key>
   </schema>
 </schemalist>

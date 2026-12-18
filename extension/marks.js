@@ -1,8 +1,11 @@
-/* Marks in GNOME's month grid, in place of its one dot per day: a short
- * dash under the day's number for each timed event, and a thin line along
- * the bottom for each all-day event. An event over several days runs on
- * through the gap to the next day, so it reads as one bar. Painted as an
- * effect on the calendar, so GNOME's own buttons stay as they are.
+/* Marks in GNOME's month grid, in place of its one dot per day. Under the
+ * day's number, in thin rows: first a line for each all-day event, then a
+ * dash for each meeting, one under the other, earliest first: in one column
+ * while the rows last, then in two (the left one filled first). An all-day
+ * event over several days runs on through the gap to the next day, so it
+ * reads as one bar. Should even two columns overflow, the last row holds the
+ * rest as small dashes side by side. Painted as an effect on the calendar,
+ * so GNOME's own buttons stay as they are.
  *
  * Copyright 2026 David
  * SPDX-License-Identifier: GPL-3.0-or-later */
@@ -15,13 +18,16 @@ import St from 'gi://St';
 import {colorsFor} from './colors.js';
 import {splitDay} from './days.js';
 
-const DASH = 5;            // width of an event's dash
-const DASH_GAP = 2;
-const MAX_DASHES = 4;
-const LINE = 2;            // thickness of a dash and of an all-day line
-const LANE = 3;            // from one all-day line to the next
-const MAX_LANES = 2;
-const BOTTOM = 3;          // from the button's bottom edge to the lowest line
+const LINE = 2;            // thickness of a row's line or dash
+const ROW = 3;             // from one row to the next
+const ROWS = 4;            // rows under the number; the last reaches into
+                           // the gap between week rows
+const FIRST_ROW = 9;       // from the button's bottom edge up to the first row
+const MAX_ALL_DAY = 2;     // rows all-day events may take
+const MEETING = 12;        // width of a meeting's dash
+const COLUMN_GAP = 3;      // between the two columns of meetings
+const SMALL = 5;           // width of a dash sharing the last row
+const SMALL_GAP = 2;
 
 export const MonthMarks = GObject.registerClass(
 class MonthMarks extends Clutter.Effect {
@@ -94,24 +100,40 @@ class MonthMarks extends Clutter.Effect {
             const gapRight = sameRow(next) ? next.get_allocation_box().x1 - box.x2 : 0;
             const gapLeft = sameRow(prev) ? x - prev.get_allocation_box().x2 : 0;
 
-            const lanes = Math.min(MAX_LANES, allDay.length);
-            for (let lane = 0; lane < lanes; lane++) {
-                const event = allDay[lane];
-                const top = y + h - (BOTTOM + lane * LANE + LINE) * scale;
+            const rowTop = row => y + h - (FIRST_ROW - row * ROW) * scale;
+            const line = (event, x1, x2, row) => addRect(node, colors.get(event.id), alpha,
+                x1, rowTop(row), x2, rowTop(row) + LINE * scale);
+
+            // All-day events: full width, joined to the next and previous day
+            const lanes = Math.min(MAX_ALL_DAY, allDay.length);
+            for (let row = 0; row < lanes; row++) {
+                const event = allDay[row];
                 const left = event.date < start ? x - gapLeft / 2 : x + 4 * scale;
                 const right = event.end > end ? x + w + gapRight / 2 : x + w - 4 * scale;
-                addRect(node, colors.get(event.id), alpha, left, top, right, top + LINE * scale);
+                line(event, left, right, row);
             }
 
-            const dashes = timed.slice(0, MAX_DASHES);
-            if (dashes.length > 0) {
-                const top = y + h - (BOTTOM + lanes * LANE + LINE + 1) * scale;
-                const width = (dashes.length * DASH + (dashes.length - 1) * DASH_GAP) * scale;
+            // Meetings: one column while the rows last, then two
+            const rows = ROWS - lanes;
+            const two = timed.length > rows;
+            const perColumn = timed.length > 2 * rows ? rows - 1 : rows;
+            const own = timed.slice(0, two ? 2 * perColumn : rows);
+            const columnLeft = column => two
+                ? x + w / 2 + (column === 0 ? -COLUMN_GAP / 2 - MEETING : COLUMN_GAP / 2) * scale
+                : x + (w - MEETING * scale) / 2;
+            own.forEach((event, i) => {
+                const left = columnLeft(Math.floor(i / perColumn));
+                line(event, left, left + MEETING * scale, lanes + i % perColumn);
+            });
+            const shared = timed.slice(own.length);
+            if (shared.length > 0) {
+                const fit = Math.floor((w - 8 * scale) / ((SMALL + SMALL_GAP) * scale));
+                const dashes = shared.slice(0, fit);
+                const width = (dashes.length * SMALL + (dashes.length - 1) * SMALL_GAP) * scale;
                 let left = x + (w - width) / 2;
                 for (const event of dashes) {
-                    addRect(node, colors.get(event.id), alpha, left, top,
-                        left + DASH * scale, top + LINE * scale);
-                    left += (DASH + DASH_GAP) * scale;
+                    line(event, left, left + SMALL * scale, ROWS - 1);
+                    left += (SMALL + SMALL_GAP) * scale;
                 }
             }
         }
