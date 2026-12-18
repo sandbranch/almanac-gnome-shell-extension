@@ -1,6 +1,7 @@
 # Almanac
 
 Almanac turns the event list in GNOME's clock menu into a timeline of the day.
+**[Try it in your browser](https://sandbranch.github.io/almanac-gnome-shell-extension/)**.
 
 ![The clock menu mid-morning with Almanac: in the month grid, each day's meetings as coloured dashes one under the other, and a blue bar joining the three days of a conference; below, a strip with the two all-day events as bars over the day's events as coloured pills, two all-day ribbons (the conference's with a notch on the left and a point on the right, as it runs from yesterday into tomorrow), then the morning's events by the hour, each in its own colour, with a line at the current time.](docs/screenshot.png)
 
@@ -58,6 +59,17 @@ Requires GNOME Shell 50.
 
 ## Install
 
+One line in a terminal (installs the latest release for you alone, no
+password; it's [a short script](docs/install.sh)):
+
+```sh
+curl -fsSL https://sandbranch.github.io/almanac-gnome-shell-extension/install.sh | sh
+```
+
+Or download the `.deb` from the
+[latest release](https://github.com/sandbranch/almanac-gnome-shell-extension/releases/latest)
+and `sudo apt install ./gnome-shell-extension-almanac_*_all.deb`.
+
 From a checkout:
 
 ```sh
@@ -81,6 +93,10 @@ code once per session.
   list disappears.
 
 ## Development
+
+The web page in `docs/` runs the extension's own `colors.js` and `days.js`
+from `docs/assets/lib/`; `make site` copies them over after a change, and
+`make check` stops if they differ.
 
 `make check` runs Almanac in a headless nested GNOME Shell with a made-up
 calendar around the current time, and checks the timeline, other days, and

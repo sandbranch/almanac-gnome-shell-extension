@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almanac: your day in GNOME's clock menu</title>
+<link rel="preload" href="assets/fonts/cantarell-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/gelasio-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="assets/menu.js">
+<meta name="description" content="A GNOME Shell extension that turns the clock menu's event list into your day at a glance: a strip of the whole day, an hour-by-hour timeline, and each day's meetings marked in the month grid. Try it live in your browser.">
+<meta name="theme-color" content="#141416">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Almanac: your day in GNOME's clock menu">
+<meta property="og:description" content="A GNOME Shell extension that turns the clock menu's event list into your day at a glance. Try it live in your browser.">
+<meta property="og:url" content="https://sandbranch.github.io/almanac-gnome-shell-extension/">
+<meta property="og:image" content="https://sandbranch.github.io/almanac-gnome-shell-extension/assets/media/og.png">
+<meta property="og:image:alt" content="GNOME's clock menu with Almanac: coloured marks for each day's events in the month grid, and below it the day as a strip and as an hour-by-hour timeline">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --bg: #141416;
+    --ink: #f0eff2;
+    --ink-soft: #b4b2ba;
+    --ink-faint: #8a8891;
+    --line: #2a2a2f;
+    --accent: #ff7b63;      /* Almanac's now line */
+    --link: #ffa596;
+    --code-bg: #1b1b1f;
+    --window: #222226;
+    --header: #2c2c31;
+    --radius: 12px;
+  }
+
+  /* Served with the page (both OFL, licences in assets/fonts): Cantarell is
+     GNOME's own font; Gelasio is drawn to Georgia's metrics. */
+  @font-face { font-family: 'Cantarell'; font-style: normal; font-weight: 400; font-display: swap;
+    src: url(assets/fonts/cantarell-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Cantarell'; font-style: normal; font-weight: 700; font-display: swap;
+    src: url(assets/fonts/cantarell-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Cantarell'; font-style: normal; font-weight: 400; font-display: swap;
+    src: url(assets/fonts/cantarell-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: 'Cantarell'; font-style: normal; font-weight: 700; font-display: swap;
+    src: url(assets/fonts/cantarell-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: 'Gelasio'; font-style: normal; font-weight: 400 700; font-display: swap;
+    src: url(assets/fonts/gelasio-latin-wght-normal.woff2) format('woff2-variations'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Gelasio'; font-style: normal; font-weight: 400 700; font-display: swap;
+    src: url(assets/fonts/gelasio-latin-ext-wght-normal.woff2) format('woff2-variations'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.65 'Cantarell', 'Noto Sans', system-ui, sans-serif;
+  }
+  h1, h2, h3 { font-family: 'Gelasio', Georgia, serif; font-weight: 500; line-height: 1.2; margin: 0; }
+  a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  code, pre { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 0.86em; }
+  :not(pre) > code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.05em 0.35em; border-radius: 5px; }
+  strong { font-weight: 700; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---- The desktop: a GNOME top bar, the menu under its clock ---- */
+  .desk {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 100%, rgba(255,123,99,0.22), transparent 70%),
+      radial-gradient(ellipse 70% 70% at 90% 10%, rgba(53,132,228,0.25), transparent 70%),
+      linear-gradient(160deg, #1d1b2b, #2a1f33 55%, #1a1520);
+    padding-bottom: 72px;
+  }
+  .topbar {
+    height: 32px; background: #000; color: #fff; font-size: 14.5px; font-weight: 700;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 10px;
+  }
+  .topbar .left { display: flex; gap: 22px; align-items: center; }
+  .topbar .dots { display: flex; gap: 5px; align-items: center; padding: 4px 10px; }
+  .topbar .dots i { width: 6px; height: 6px; border-radius: 3px; background: #fff; opacity: 0.6; }
+  .topbar .dots i:first-child { width: 28px; opacity: 1; }
+  .topbar a { color: #fff; text-decoration: none; font-weight: 400; opacity: 0.85; }
+  .topbar a:hover { opacity: 1; text-decoration: underline; }
+  .topbar .clock { padding: 2px 12px; border-radius: 99px; background: rgba(255,255,255,0.18); }
+  .topbar .right { display: flex; justify-content: flex-end; gap: 22px; }
+
+  .desk-inner {
+    max-width: 1260px; margin: 0 auto; padding: 6px 24px 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) 372px minmax(0, 1fr);
+    gap: 32px; align-items: start;
+  }
+  .window {
+    background: var(--window); border-radius: var(--radius); overflow: hidden; margin-top: 42px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 2px 4px rgba(0,0,0,0.25), 0 18px 48px rgba(0,0,0,0.45);
+  }
+  .window-bar {
+    height: 46px; display: flex; align-items: center; justify-content: center; position: relative;
+    background: var(--header); font-size: 14px; font-weight: 700;
+  }
+  .window-bar .dots { position: absolute; right: 12px; display: flex; gap: 10px; }
+  .window-bar .dots i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.08); display: block; }
+  .window-body { padding: 28px 30px 30px; }
+
+  .intro h1 { font-size: clamp(30px, 3.2vw, 42px); letter-spacing: -0.01em; }
+  .intro p { color: var(--ink-soft); margin: 16px 0 0; }
+  .intro p strong { color: var(--ink); }
+  .intro .small { font-size: 15px; color: var(--ink-faint); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .button { display: inline-block; padding: 10px 18px; border-radius: 9px; font-weight: 700; font-size: 16px; text-decoration: none; border: 1px solid transparent; }
+  .button.primary { background: var(--accent); color: #2a0e08; }
+  .button.primary:hover { background: #ff9480; }
+  .button.plain { color: var(--ink); border-color: #4a4850; }
+  .button.plain:hover { border-color: #6d6a74; }
+
+  /* The preferences window, laid out like Almanac's own */
+  .prefs .window-body { padding: 6px 18px 20px; }
+  .group { margin-top: 18px; }
+  .group h3 { font-family: inherit; font-size: 14px; font-weight: 700; margin: 0 0 8px 4px; }
+  .group h3 span { font-weight: 400; color: var(--ink-faint); }
+  .rows { background: #2d2d32; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 54px; padding: 8px 14px; font-size: 15px; line-height: 1.35; }
+  .row + .row { border-top: 1px solid rgba(255,255,255,0.06); }
+  .row > span:first-child { flex: 1; min-width: 0; }
+  .row small { display: block; color: var(--ink-faint); font-size: 13px; }
+  .segments { display: flex; gap: 4px; }
+  .segments button { white-space: nowrap; font: inherit; font-size: 14px; color: var(--ink); background: rgba(255,255,255,0.07); border: 0; border-radius: 7px; padding: 6px 10px; cursor: pointer; }
+  .segments button:hover { background: rgba(255,255,255,0.12); }
+  .segments button[aria-pressed="true"] { background: var(--ink); color: #1d1d20; }
+  input.switch { appearance: none; flex: none; width: 44px; height: 24px; margin: 0; border-radius: 12px; background: rgba(255,255,255,0.15); position: relative; cursor: pointer; transition: background 0.15s; }
+  input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); transition: transform 0.15s; }
+  input.switch:checked { background: #3584e4; }
+  input.switch:checked::after { transform: translateX(20px); }
+  input.switch:disabled { opacity: 0.45; cursor: default; }
+  .prefs-note { font-size: 13px; color: var(--ink-faint); margin: 12px 4px 0; line-height: 1.5; }
+
+  /* ---- The clock menu: GNOME Shell 50's, dark or Ubuntu's light Yaru ---- */
+  #menu {
+    --m-bg: #36363a; --m-card: #3f3f44; --m-fg: #ffffff; --m-dim: rgba(255,255,255,0.6);
+    --m-faint: rgba(255,255,255,0.45); --m-hover: rgba(255,255,255,0.08); --m-line: rgba(255,255,255,0.08);
+    --m-free: rgba(255,255,255,0.55); --m-free-border: rgba(255,255,255,0.18); --m-border: transparent;
+    --m-time: rgba(255,255,255,0.7); --m-hour: rgba(255,255,255,0.5); --m-summary: #fff;
+    --m-today: #e95420;
+    position: relative; margin-top: 8px;
+    background: var(--m-bg); color: var(--m-fg); border-radius: 14px; padding: 14px 12px 12px;
+    font: 14.5px/1.35 'Cantarell', 'Noto Sans', sans-serif; text-align: left;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.3), 0 10px 32px rgba(0,0,0,0.5);
+    user-select: none;
+  }
+  #menu.light {
+    --m-bg: #ffffff; --m-card: #ffffff; --m-fg: #3d3d3d; --m-dim: rgba(0,0,0,0.55);
+    --m-faint: rgba(0,0,0,0.42); --m-hover: rgba(0,0,0,0.06); --m-line: rgba(0,0,0,0.1);
+    --m-free: rgba(0,0,0,0.55); --m-free-border: rgba(0,0,0,0.2); --m-border: #e6e6e6;
+    --m-time: rgba(0,0,0,0.65); --m-hour: rgba(0,0,0,0.5); --m-summary: rgba(0,0,0,0.87);
+  }
+  #menu::before { /* the arrow up to the clock */
+    content: ''; position: absolute; top: -7px; left: calc(50% - 8px); width: 16px; height: 16px;
+    background: var(--m-bg); transform: rotate(45deg); border-radius: 3px;
+  }
+  #menu button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  .menu-date { padding: 0 10px 10px; }
+  .menu-weekday { font-weight: 700; color: var(--m-dim); }
+  .menu-fulldate { font-size: 1.4em; font-weight: 700; color: var(--m-dim); }
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 4px; }
+  .cal-month { font-weight: 700; }
+  .cal-arrow { width: 32px; height: 32px; border-radius: 50%; font-size: 22px !important; line-height: 1; }
+  .cal-arrow:hover { background: var(--m-hover) !important; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; padding: 0 2px 10px; }
+  .cal-weekday { text-align: center; font-size: 0.78em; font-weight: 700; color: var(--m-faint); padding: 6px 0; }
+  .cal-day { position: relative; height: 36px; font-weight: 700 !important; font-size: 0.92em !important; text-align: center !important; }
+  .cal-number { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; }
+  .cal-day:hover .cal-number { background: var(--m-hover); }
+  .cal-day.weekend { color: var(--m-dim); }
+  .cal-day.other-month { color: var(--m-faint); font-weight: 400 !important; }
+  .cal-day.selected .cal-number { background: var(--m-hover); box-shadow: inset 0 0 0 1px var(--m-line); }
+  .cal-day.today .cal-number { background: var(--m-today); color: #fff; box-shadow: none; }
+  .cal-dot { position: absolute; left: calc(50% - 2px); bottom: 2px; width: 4px; height: 4px; border-radius: 2px; background: var(--m-fg); opacity: 0.8; }
+  .marks { position: absolute; inset: 0; pointer-events: none; }
+  .marks i { position: absolute; height: 2px; }
+
+  .almanac { background: var(--m-card); border-radius: 12px; padding: 8px 12px 10px; box-shadow: 0 0 0 1px var(--m-border); }
+  .almanac-header { display: flex; width: 100%; justify-content: space-between; align-items: baseline; padding: 2px 4px 4px; border-radius: 6px; }
+  .almanac-header:hover { background: var(--m-hover) !important; }
+  .almanac-title { color: var(--m-dim); font-weight: 400; font-size: 1.05em; }
+  .almanac-count { font-size: 0.85em; color: var(--m-dim); }
+  .almanac-strip { display: block; width: 100%; margin: 4px 0 8px; color: var(--m-fg); cursor: pointer; }
+  .almanac-all-day { display: flex; flex-direction: column; gap: 3px; padding-bottom: 6px; }
+  .almanac-ribbon { position: relative; display: block; height: 20px; width: 100%; }
+  .almanac-ribbon svg { position: absolute; inset: 0; display: block; }
+  .almanac-ribbon path { fill: var(--fill); stroke-width: 1; }
+  .almanac-ribbon:hover path, .almanac-ribbon:focus-visible path { fill: var(--fill-lift); }
+  .almanac-ribbon:focus-visible { outline: none; }
+  .almanac-ribbon-text { position: relative; display: flex; align-items: center; height: 20px; gap: 6px; }
+  .almanac-ribbon-text .almanac-summary { flex: 1; }
+  .almanac-summary { font-weight: 700; font-size: 0.9em; color: var(--m-summary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .almanac-time { font-size: 0.8em; color: var(--m-time); white-space: nowrap; }
+  .almanac-timeline { position: relative; }
+  .almanac-timeline > * { position: absolute; }
+  .almanac-hour { font-size: 0.75em; color: var(--m-hour); text-align: right; line-height: 14px; }
+  .almanac-hour-line { background: var(--m-line); }
+  .almanac-free { font-size: 0.8em; color: var(--m-free); border: 1px dashed var(--m-free-border); border-radius: 4px; text-align: center; display: flex; align-items: center; justify-content: center; }
+  .almanac-event {
+    display: flex !important; flex-direction: column; align-items: stretch; overflow: hidden;
+    border-left-width: 3px !important; border-left-style: solid !important; border-radius: 4px; padding: 2px 6px !important;
+  }
+  .almanac-event:hover, .almanac-event:focus-visible { box-shadow: inset 0 0 0 100px var(--m-hover); outline: none; }
+  .almanac-event.past { opacity: 0.59; }
+  .almanac-line { display: flex; min-width: 0; align-items: baseline; }
+  .almanac-inline-time { padding-left: 6px; }
+  .almanac-now { display: flex; align-items: center; height: 8px; pointer-events: none; }
+  .almanac-now-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--accent); }
+  .almanac-now-line { flex: 1; height: 2px; background: var(--accent); }
+  .almanac-placeholder { text-align: center; color: var(--m-dim); padding: 6px 0 4px; }
+  .menu-extra { background: var(--m-card); box-shadow: 0 0 0 1px var(--m-border); border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-weight: 700; }
+  [hidden] { display: none !important; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 10;
+    background: #2f2f34; color: var(--ink); padding: 10px 18px; border-radius: 99px; font-size: 15px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+  }
+  .desk-caption { max-width: 1260px; margin: 0 auto; padding: 14px 24px 0; font-size: 13px; color: var(--ink-faint); }
+
+  /* ---- Sections ---- */
+  section { padding: 96px 0 0; }
+  section h2 { font-size: clamp(28px, 3vw, 36px); }
+  section .lede { color: var(--ink-soft); max-width: 680px; margin: 14px 0 0; }
+  .views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 34px; }
+  .views h3 { font-family: inherit; font-weight: 700; font-size: 18px; }
+  .views p { color: var(--ink-soft); margin: 8px 0 0; font-size: 16px; }
+  .views .swatch { display: block; height: 4px; width: 44px; border-radius: 2px; margin-bottom: 14px; }
+
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 36px; justify-items: center; }
+  .shots figure { margin: 0; }
+  .shots img { display: block; max-width: 100%; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 12px 36px rgba(0,0,0,0.4); }
+  .shots figcaption { font-size: 14px; color: var(--ink-faint); margin-top: 10px; text-align: center; }
+
+  .install h3 { font-size: 22px; margin-top: 40px; }
+  .install p { color: var(--ink-soft); max-width: 760px; }
+  .install p strong { color: var(--ink); }
+  .command { position: relative; margin: 16px 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; }
+  .command pre { margin: 0; padding: 16px 92px 16px 18px; overflow-x: auto; line-height: 1.55; }
+  .command button { position: absolute; top: 9px; right: 9px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: rgba(255,255,255,0.08); border: 0; border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+  .command button:hover { background: rgba(255,255,255,0.14); }
+
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+  .notes h2 { font-size: 26px; }
+  .notes p, .notes li { color: var(--ink-soft); }
+  .notes strong { color: var(--ink); }
+  .notes ul { padding-left: 1.1em; margin: 14px 0 0; }
+  .notes li { margin: 0 0 10px; }
+
+  footer { margin-top: 110px; padding: 34px 0 48px; border-top: 1px solid var(--line); color: var(--ink-faint); font-size: 14px; }
+  footer p { margin: 0 0 8px; max-width: 820px; }
+  footer a { color: var(--ink-soft); }
+
+  @media (max-width: 1180px) {
+    .desk-inner { grid-template-columns: minmax(0, 1fr) 372px; }
+    .desk-inner .prefs { grid-column: 1; grid-row: 2; margin-top: 0; }
+    .desk-inner .menu-column { grid-column: 2; grid-row: 1 / span 2; }
+  }
+  @media (max-width: 820px) {
+    .desk-inner { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .desk-inner > * { width: 100%; max-width: 420px; }
+    .desk-inner .menu-column, .desk-inner .prefs { grid-column: 1; grid-row: auto; }
+    .desk-inner .menu-column { order: -1; }
+    .topbar .right a:not(:first-child) { display: none; }
+    .views, .shots, .notes { grid-template-columns: 1fr; gap: 24px; }
+  }
+  @media (max-width: 480px) {
+    body { font-size: 16px; }
+    .row:has(.segments) { flex-wrap: wrap; }
+    .window-bar .dots { display: none; }
+    .window-body { padding: 22px 20px 24px; }
+    .topbar .left a { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+<div class="desk" id="try">
+  <div class="topbar">
+    <div class="left"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><a href="./">Almanac</a></div>
+    <span class="clock" id="clock" aria-hidden="true"></span>
+    <nav class="right"><a href="#views">The views</a><a href="#install">Install</a><a href="https://github.com/sandbranch/almanac-gnome-shell-extension">GitHub</a></nav>
+  </div>
+
+  <div class="desk-inner">
+    <div class="window intro">
+      <div class="window-bar" aria-hidden="true">Almanac<span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="window-body">
+        <h1>Your day, where you already look for it.</h1>
+        <p>Almanac is a <strong>GNOME Shell extension</strong> for the menu under the clock. GNOME lists the day's events there one under the other; Almanac lays them out <strong>as the day they make</strong>, and marks every day's events in the month grid above.</p>
+        <p>That's a working copy of the menu, with a made-up calendar around your own today. Click a day, an event, or a switch.</p>
+        <p class="small">For GNOME Shell 50. Not on extensions.gnome.org yet.</p>
+        <div class="buttons">
+          <a class="button primary" href="#install">Install it</a>
+          <a class="button plain" href="https://github.com/sandbranch/almanac-gnome-shell-extension">Source on GitHub</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-column">
+      <div id="menu" aria-label="The clock menu, with Almanac"></div>
+    </div>
+
+    <div class="window prefs">
+      <div class="window-bar">Almanac Preferences<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="window-body">
+        <div class="group">
+          <h3>The day</h3>
+          <div class="rows">
+            <label class="row"><span>Day strip<small>Compact: the whole day on one line, each event a pill</small></span><input type="checkbox" class="switch" id="pref-strip" checked></label>
+            <label class="row"><span>Hour timeline<small>Detailed: the events laid out by the hour</small></span><input type="checkbox" class="switch" id="pref-timeline" checked></label>
+          </div>
+        </div>
+        <div class="group">
+          <h3>Colours</h3>
+          <div class="rows">
+            <div class="row"><span id="color-label">Colour events by</span>
+              <div class="segments" role="group" aria-labelledby="color-label" id="pref-color">
+                <button type="button" data-value="event" aria-pressed="true">Event</button>
+                <button type="button" data-value="calendar" aria-pressed="false">Calendar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="group">
+          <h3>Month grid</h3>
+          <div class="rows">
+            <label class="row"><span>Show each day's events<small>A line per all-day event and a dash per meeting, instead of one dot</small></span><input type="checkbox" class="switch" id="pref-marks" checked></label>
+          </div>
+        </div>
+        <div class="group">
+          <h3>Theme <span>(this page only)</span></h3>
+          <div class="rows">
+            <div class="row"><span id="theme-label">The menu</span>
+              <div class="segments" role="group" aria-labelledby="theme-label" id="pref-theme">
+                <button type="button" data-value="dark" aria-pressed="true">GNOME dark</button>
+                <button type="button" data-value="light" aria-pressed="false">Ubuntu light</button>
+              </div>
+            </div>
+          </div>
+          <p class="prefs-note">On your desktop Almanac follows the shell's theme by itself.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="desk-caption">Live in your browser: Almanac's own layout and colour code, drawn in HTML instead of GNOME Shell. The events are made up.</p>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="wrap">
+  <section id="views">
+    <h2>Two views of the day, and the month</h2>
+    <p class="lede">Use the compact view, the detailed one, or both. Each has its own switch, and each shows the all-day events in its own way.</p>
+    <div class="views">
+      <div>
+        <span class="swatch" style="background:#62a0ea"></span>
+        <h3>The day strip</h3>
+        <p>The whole day on one line, from eight to six (wider if your day is), each meeting a pill and the current time a mark. All-day events run across above it, with a notch or a point where they carry on from yesterday or into tomorrow. Click a pill to jump to it.</p>
+      </div>
+      <div>
+        <span class="swatch" style="background:#33d17a"></span>
+        <h3>The hour timeline</h3>
+        <p>Each event where it falls, side by side when they overlap, past ones dimmed and a line at the time it is now. Long free stretches fold into one row ("4 h free"), so a morning meeting and an evening one still fit. All-day events sit on top as ribbons, with "day 2 of 3". Click an event to open it in GNOME Calendar.</p>
+      </div>
+      <div>
+        <span class="swatch" style="background:#ffa348"></span>
+        <h3>The month grid</h3>
+        <p>Instead of one dot under a day with events: a line for each all-day event, joined from day to day, then a dash per meeting, one under the other, so a busy day looks busy before you click it.</p>
+      </div>
+    </div>
+    <p class="lede">Every event keeps its colour from day to day, and a meeting that repeats has one colour every time. Or colour them by calendar, the way GNOME Calendar does. The events are GNOME's own, from the calendars the clock menu already shows: Almanac only draws them differently. Turn it off and GNOME's list is back.</p>
+  </section>
+
+  <section id="real">
+    <h2>On a real GNOME desktop</h2>
+    <p class="lede">The menu above is a copy. These are screenshots of the extension itself in GNOME Shell 50, in GNOME's dark style and in Ubuntu's light Yaru, with a test calendar.</p>
+    <div class="shots">
+      <figure><img src="assets/media/gnome-dark.png" width="308" height="754" alt="Almanac in GNOME's dark clock menu: coloured marks in the month grid, the day strip, two all-day ribbons and the morning by the hour" loading="lazy"><figcaption>GNOME, dark.</figcaption></figure>
+      <figure><img src="assets/media/ubuntu-light.png" width="308" height="754" alt="The same menu in Ubuntu's light Yaru theme" loading="lazy"><figcaption>Ubuntu, light.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="install" class="install">
+    <h2>Install</h2>
+    <p>You need GNOME Shell 50. Almanac isn't on extensions.gnome.org yet; until it is, any of these works.</p>
+
+    <h3>One line in a terminal</h3>
+    <div class="command"><pre><code>curl -fsSL https://sandbranch.github.io/almanac-gnome-shell-extension/install.sh | sh</code></pre><button type="button" data-copy>Copy</button></div>
+    <p>It downloads the latest release, installs it for you alone (no password) and turns it on. Then <strong>log out and back in</strong>: GNOME Shell only picks up new extensions in a fresh session. Running the same line again updates Almanac. <a href="install.sh">Read the script</a> first if you like; it's short.</p>
+
+    <h3>A .deb for Ubuntu and Debian</h3>
+    <p>Download <code>gnome-shell-extension-almanac_…_all.deb</code> from the <a href="https://github.com/sandbranch/almanac-gnome-shell-extension/releases/latest">latest release</a> and open it with your software installer, or run:</p>
+    <div class="command"><pre><code>sudo apt install ./gnome-shell-extension-almanac_*_all.deb</code></pre><button type="button" data-copy>Copy</button></div>
+    <p>That installs Almanac for every user on the computer. Log out and back in, then turn it on in the <strong>Extensions</strong> app.</p>
+
+    <h3>From source</h3>
+    <div class="command"><pre><code>git clone https://github.com/sandbranch/almanac-gnome-shell-extension.git
+cd almanac-gnome-shell-extension
+make install</code></pre><button type="button" data-copy>Copy</button></div>
+    <p>Then log out and back in, and turn it on in <strong>Extensions</strong>. The settings are behind the cog next to Almanac there.</p>
+  </section>
+
+  <section class="notes">
+    <div>
+      <h2>Your calendars, as they are</h2>
+      <p>Almanac reads nothing new. The clock menu already gets your events from GNOME's calendar service, the one behind GNOME Calendar and your online accounts (Google, Nextcloud, Microsoft and the rest). Almanac takes the same events and draws them. It sends nothing anywhere and stores nothing.</p>
+      <p>No calendar set up yet? It says <strong>No Events</strong>, like GNOME does.</p>
+    </div>
+    <div>
+      <h2>Worth knowing</h2>
+      <ul>
+        <li><strong>Repeating events open GNOME Calendar on the month,</strong> not on the event: GNOME Calendar 50 can't yet be opened at one occurrence of a series. Events that don't repeat open on their card.</li>
+        <li><strong>Another calendar app?</strong> A click opens it, the way GNOME's own list does, but not at the event.</li>
+        <li><strong>One day at a time,</strong> on purpose. Pick another day in the grid to see it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p>Almanac is free software under the <a href="https://github.com/sandbranch/almanac-gnome-shell-extension/blob/main/LICENSE">GPL, version 3 or later</a>, from <a href="https://sandbranch.github.io/">sandbranch</a>.</p>
+    <p>Fonts: Cantarell and Gelasio, both under the SIL Open Font License.</p>
+  </footer>
+</div>
+</main>
+
+<script type="module" src="assets/site.js"></script>
+<script>
+  // The top bar's clock, GNOME's way: "Fri Dec 18  10:42"
+  const clock = document.getElementById('clock');
+  const tick = () => {
+    const d = new Date();
+    clock.textContent = `${d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}).replace(',', '')}\u2002${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  tick();
+  setInterval(tick, 10 * 1000);
+</script>
+</body>
+</html>

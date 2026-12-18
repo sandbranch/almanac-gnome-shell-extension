@@ -8,7 +8,7 @@ SOURCES := $(shell find $(SOURCE) -type f -not -name '*.compiled')
 SCHEMA  := schemas/org.gnome.shell.extensions.almanac.gschema.xml
 ICS     := $(BUILD)/test.ics
 
-.PHONY: all pack install uninstall check clean
+.PHONY: all pack install uninstall check site clean
 
 all: pack
 
@@ -31,6 +31,8 @@ uninstall:
 # Runs in a headless nested shell with a made-up calendar, made fresh around
 # the current time; screenshots go to OUT (default /tmp).
 check:
+	@for f in colors.js days.js; do cmp -s $(SOURCE)/$$f docs/assets/lib/$$f || \
+		{ echo "docs/assets/lib/$$f differs from the extension's: run make site"; exit 1; }; done
 	mkdir -p $(BUILD)
 	glib-compile-schemas $(SOURCE)/schemas
 	tools/make-test-calendar $(ICS)
@@ -38,6 +40,10 @@ check:
 	ALMANAC_ICS=$(ICS) OUT=$${OUT:-/tmp} tools/try-shell tools/checks/days.sh
 	ALMANAC_ICS=$(ICS) ALMANAC_STUB_CALENDAR=1 tools/try-shell tools/checks/click.sh
 	ALMANAC_ICS=$(ICS) ALMANAC_STUB_CALENDAR=1 tools/try-shell tools/checks/toggles.sh
+
+# The web page runs the extension's own colour and day code
+site:
+	cp $(SOURCE)/colors.js $(SOURCE)/days.js docs/assets/lib/
 
 clean:
 	rm -rf $(BUILD)
